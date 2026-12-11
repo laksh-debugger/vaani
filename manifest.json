@@ -4,7 +4,9 @@
   "version": "0.4.0",
   "description": "Free accessibility extension for India: Easy Reading Mode, Reading Ruler, Color Helper, Read Aloud, and AI Explain.",
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "https://generativelanguage.googleapis.com/*"

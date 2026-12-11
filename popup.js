@@ -485,6 +485,26 @@
     readStopBtn.disabled = !isActive;
   }
 
+  // Send a message to a tab, auto-injecting Vaani scripts if the tab was open before reload.
+  async function sendTabMessageSafe(tabId, payload) {
+    try {
+      return await chrome.tabs.sendMessage(tabId, payload);
+    } catch (_) {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: [
+          "shared/settings.js",
+          "features/easy-reading.js",
+          "features/reading-ruler.js",
+          "features/color-helper.js",
+          "features/read-aloud.js",
+          "content.js"
+        ]
+      });
+      return await chrome.tabs.sendMessage(tabId, payload);
+    }
+  }
+
   async function sendReadAloudAction(action) {
     try {
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -492,7 +512,7 @@
         return;
       }
 
-      const response = await chrome.tabs.sendMessage(activeTab.id, {
+      const response = await sendTabMessageSafe(activeTab.id, {
         type: "VAANI_READ_ALOUD_ACTION",
         action
       });
@@ -579,10 +599,15 @@
         throw new Error("No active webpage found.");
       }
 
-      const pageData = await chrome.tabs.sendMessage(activeTab.id, {
-        type: "VAANI_GET_PAGE_TEXT",
-        mode: sourceMode
-      });
+      let pageData;
+      try {
+        pageData = await sendTabMessageSafe(activeTab.id, {
+          type: "VAANI_GET_PAGE_TEXT",
+          mode: sourceMode
+        });
+      } catch (_) {
+        throw new Error("Refresh this webpage once (or switch to a regular webpage) and try again.");
+      }
 
       if (!pageData || !pageData.ok) {
         throw new Error((pageData && pageData.message) || "Could not read text from this page.");
@@ -652,7 +677,7 @@
       aiSummaryOutput.textContent = generatedText;
 
       // Immediately start speaking the AI explanation aloud for the user.
-      const speakRes = await chrome.tabs.sendMessage(activeTab.id, {
+      const speakRes = await sendTabMessageSafe(activeTab.id, {
         type: "VAANI_SPEAK_CUSTOM_TEXT",
         text: generatedText
       });
