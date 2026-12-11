@@ -137,6 +137,19 @@
     scheduleRender();
   }
 
+  // Also block keyup propagation so websites listening on keyup cannot move focus.
+  function handleKeyUp(event) {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+  }
+
   function handleResize() {
     scheduleRender();
   }
@@ -147,6 +160,7 @@
     }
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("keydown", handleKeyDown, { capture: true });
+    window.addEventListener("keyup", handleKeyUp, { capture: true });
     window.addEventListener("resize", handleResize, { passive: true });
     listenersAttached = true;
   }
@@ -157,6 +171,7 @@
     }
     window.removeEventListener("mousemove", handleMouseMove);
     window.removeEventListener("keydown", handleKeyDown, { capture: true });
+    window.removeEventListener("keyup", handleKeyUp, { capture: true });
     window.removeEventListener("resize", handleResize);
     listenersAttached = false;
   }
