@@ -560,7 +560,7 @@
       language === "hindi"
         ? "Write your entire answer in simple, everyday Hindi (Devanagari script: हिंदी)."
         : language === "hinglish"
-          ? "Write in simple, friendly Indian English mixed with only easy, clear words. Avoid short Hinglish abbreviations like 'aap', 'kya', 'bhi', 'hai', or 'woh' because text-to-speech voices often spell them out letter by letter."
+          ? "Write your entire answer in natural Hinglish (conversational Hindi written in English letters mixed with English topic words, for example: 'Yeh page ek hackathon ke baare mein hai. Ismein char phases hain aur aapko day 13 tak project submit karna hai.'). Do NOT write in pure English. Avoid ALL CAPS words and avoid the standalone word 'aap' (use 'aapko', 'aapke', or 'user' instead so text-to-speech does not spell it out)."
           : "Write your answer in very simple, clear everyday English.";
 
     return [
