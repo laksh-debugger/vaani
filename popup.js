@@ -154,13 +154,13 @@
 
     if (color.type === "off") {
       colorModeHint.textContent =
-        "Select Protanopia, Deuteranopia, or Tritanopia above to activate correction or demo simulation.";
+        "Choose Protanopia, Deuteranopia, or Tritanopia for correction—or turn Simulate ON to auto-preview Deuteranopia for judges.";
     } else if (color.simulate) {
       colorModeHint.textContent =
-        "Demo simulation is ON: showing how this color-blindness type looks to viewers with normal vision.";
+        "DEMO SIMULATION ACTIVE: showing how this color-blindness type looks. Turn OFF to show Vaani's color correction.";
     } else {
       colorModeHint.textContent =
-        "Color correction (Daltonization) is ON: shifting hard-to-tell colors apart.";
+        "CORRECTION ACTIVE (Daltonization): shifting hard-to-tell colors apart.";
     }
   }
 
@@ -290,16 +290,35 @@
   // Color Helper listeners
   colorTypeRadios.forEach((radio) => {
     radio.addEventListener("change", () => {
-      const label = radio.value === "off" ? "Color Helper turned off." : `Color Helper set to ${radio.value}.`;
-      handleControlChange(true, label);
+      readUI();
+      if (radio.value === "off") {
+        currentSettings.colorHelper.simulate = false;
+      }
+      const label = radio.value === "off"
+        ? "Color Helper turned off."
+        : `Color Helper set to ${radio.value}.`;
+      applyAndPersist(true, label);
     });
   });
 
   colorSimulateInput.addEventListener("change", () => {
+    readUI();
+
+    // If the user turns on Demo Simulation while Color Helper is "Off",
+    // auto-select Deuteranopia so judges immediately see a real simulation.
+    if (colorSimulateInput.checked && currentSettings.colorHelper.type === "off") {
+      currentSettings.colorHelper.type = "deuteranopia";
+      if (Number(currentSettings.colorHelper.intensity) <= 0) {
+        currentSettings.colorHelper.intensity = DEFAULT_SETTINGS.colorHelper.intensity;
+      }
+      applyAndPersist(true, "Demo simulation ON (Deuteranopia). Pick any type to compare.");
+      return;
+    }
+
     const msg = colorSimulateInput.checked
       ? "Demo simulation turned on."
       : "Color correction mode active.";
-    handleControlChange(true, msg);
+    applyAndPersist(true, msg);
   });
 
   colorIntensityInput.addEventListener("input", () => handleControlChange(false));
