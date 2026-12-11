@@ -577,6 +577,8 @@
     ].filter(Boolean).join("\n\n");
   }
 
+  let lastAiSourceMode = null;
+
   async function runAiExplain(sourceMode) {
     readUI();
     const localFallbackKey =
@@ -592,6 +594,7 @@
       return;
     }
 
+    lastAiSourceMode = sourceMode;
     aiExplainPageBtn.disabled = true;
     aiExplainSelectionBtn.disabled = true;
     aiSummaryOutput.textContent = "Reading screen and preparing easy explanation...";
@@ -601,6 +604,16 @@
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!activeTab || typeof activeTab.id !== "number") {
         throw new Error("No active webpage found.");
+      }
+
+      // Stop any previous speech before generating the new language explanation.
+      try {
+        await sendTabMessageSafe(activeTab.id, {
+          type: "VAANI_READ_ALOUD_ACTION",
+          action: "stop"
+        });
+      } catch (_) {
+        // Ignore if content script is not attached yet.
       }
 
       let pageData;
@@ -759,7 +772,12 @@
   aiExplainSelectionBtn.addEventListener("click", () => runAiExplain("selection"));
 
   aiLanguageRadios.forEach((radio) => {
-    radio.addEventListener("change", () => handleControlChange(true, ""));
+    radio.addEventListener("change", () => {
+      handleControlChange(true, "");
+      if (lastAiSourceMode && !aiExplainPageBtn.disabled) {
+        runAiExplain(lastAiSourceMode);
+      }
+    });
   });
   aiApiKeyInput.addEventListener("input", () => {
     readUI();
