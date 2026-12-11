@@ -128,7 +128,7 @@
         color: var(--vaani-text) !important;
       }
       main, article, section, aside, header, footer, nav,
-      div:not(:empty):not([role="img"]):not([role="presentation"]):not([aria-hidden="true"]):not([class*="fixed"]):not([class*="inset-0"]):not([class*="overlay" i]):not([class*="backdrop" i]):not([class*="portal" i]):not([class*="toast" i])${NOT_MEDIA_PLAYER},
+      div[role="main"], div[class*="mw-"], div[class*="article" i], div[class*="story" i], div[class*="post" i],
       table, thead, tbody, tr, th, td, blockquote, figure, figcaption, dl, ul, ol {
         background-color: var(--vaani-bg) !important;
         color: var(--vaani-text) !important;
