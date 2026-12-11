@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Vaani - Easy Reading Mode",
-  "version": "0.1.0",
-  "description": "Free accessibility extension for India. Starts with Easy Reading Mode for dyslexia.",
+  "name": "Vaani Accessibility",
+  "version": "0.2.0",
+  "description": "Free accessibility extension for India: Easy Reading Mode, Reading Ruler, and Color Helper.",
   "permissions": [
     "storage"
   ],
@@ -16,6 +16,8 @@
       "js": [
         "shared/settings.js",
         "features/easy-reading.js",
+        "features/reading-ruler.js",
+        "features/color-helper.js",
         "content.js"
       ],
       "run_at": "document_start"

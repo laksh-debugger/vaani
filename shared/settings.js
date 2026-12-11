@@ -1,11 +1,10 @@
 // Shared defaults and theme definitions for Vaani.
 // Both the popup and content scripts read from this single source of truth.
-// Later features (Color Helper, Voice Assistant) can add their own default blocks here.
 
 (function initVaaniSettings(globalScope) {
   const STORAGE_KEY = "vaaniSettings";
 
-  // Default values for Easy Reading Mode.
+  // Default values for all Vaani features.
   const DEFAULT_SETTINGS = {
     easyReading: {
       enabled: false,
@@ -16,10 +15,21 @@
       lineHeight: 1.6,      // Unitless multiplier: 1.2 to 2.4
       maxLineWidth: 70,     // ch (character width): 40 to 100
       theme: "cream"        // cream | pale-yellow | pale-blue | white | dark
+    },
+    readingRuler: {
+      enabled: false,
+      height: 44,           // px: 20 to 140
+      dimming: 45,          // %: 10 to 80
+      tint: "yellow"        // none | yellow | blue | green
+    },
+    colorHelper: {
+      type: "off",          // off | protanopia | deuteranopia | tritanopia
+      intensity: 80,        // %: 0 to 100
+      simulate: false       // Demo mode: shows simulated color blindness instead of correction
     }
   };
 
-  // High-contrast background and text pairs for each background choice.
+  // High-contrast background and text pairs for Easy Reading Mode.
   const READING_THEMES = {
     cream: {
       label: "Cream",
@@ -63,17 +73,39 @@
     }
   };
 
+  // Subtle translucent tints for the Reading Ruler band.
+  const RULER_TINTS = {
+    none: "transparent",
+    yellow: "rgba(255, 240, 120, 0.22)",
+    blue: "rgba(135, 206, 250, 0.22)",
+    green: "rgba(144, 238, 165, 0.22)"
+  };
+
   // Safely merge saved settings with defaults so missing fields never crash the extension.
   function mergeWithDefaults(saved) {
     const safeSaved = saved && typeof saved === "object" ? saved : {};
     const savedEasy = safeSaved.easyReading && typeof safeSaved.easyReading === "object"
       ? safeSaved.easyReading
       : {};
+    const savedRuler = safeSaved.readingRuler && typeof safeSaved.readingRuler === "object"
+      ? safeSaved.readingRuler
+      : {};
+    const savedColor = safeSaved.colorHelper && typeof safeSaved.colorHelper === "object"
+      ? safeSaved.colorHelper
+      : {};
 
     return {
       easyReading: {
         ...DEFAULT_SETTINGS.easyReading,
         ...savedEasy
+      },
+      readingRuler: {
+        ...DEFAULT_SETTINGS.readingRuler,
+        ...savedRuler
+      },
+      colorHelper: {
+        ...DEFAULT_SETTINGS.colorHelper,
+        ...savedColor
       }
     };
   }
@@ -83,6 +115,7 @@
     STORAGE_KEY,
     DEFAULT_SETTINGS,
     READING_THEMES,
+    RULER_TINTS,
     mergeWithDefaults
   };
 })(globalThis);

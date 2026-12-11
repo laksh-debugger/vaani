@@ -8,13 +8,60 @@
 </head>
 <body>
   <main class="popup">
-    <!-- Header with extension name and master Easy Reading toggle -->
+    <!-- Header and feature tabs -->
     <header class="popup-header">
       <div class="brand">
         <h1 class="brand-title">Vaani</h1>
         <p class="brand-subtitle">Accessibility for everyone</p>
       </div>
 
+      <div class="tab-list" role="tablist" aria-label="Vaani accessibility features">
+        <button
+          type="button"
+          id="tab-easy-reading"
+          class="tab-btn"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-easy-reading"
+          tabindex="0"
+        >
+          <span>Easy Reading</span>
+          <span id="dot-easy-reading" class="tab-dot" aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          id="tab-reading-ruler"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-reading-ruler"
+          tabindex="-1"
+        >
+          <span>Reading Ruler</span>
+          <span id="dot-reading-ruler" class="tab-dot" aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          id="tab-color-helper"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-color-helper"
+          tabindex="-1"
+        >
+          <span>Color Helper</span>
+          <span id="dot-color-helper" class="tab-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: EASY READING MODE -->
+    <section
+      id="panel-easy-reading"
+      class="controls tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-easy-reading"
+    >
       <label class="toggle-row" for="easy-reading-enabled">
         <span class="toggle-label">Easy Reading Mode</span>
         <span class="switch-wrapper">
@@ -28,14 +75,9 @@
           <span class="switch-track" aria-hidden="true">
             <span class="switch-thumb"></span>
           </span>
-          <span id="toggle-state-text" class="toggle-state" aria-hidden="true">OFF</span>
+          <span id="easy-reading-state-text" class="toggle-state" aria-hidden="true">OFF</span>
         </span>
       </label>
-    </header>
-
-    <!-- Easy Reading Mode controls -->
-    <section class="controls" aria-labelledby="easy-reading-heading">
-      <h2 id="easy-reading-heading" class="visually-hidden">Easy Reading Controls</h2>
 
       <!-- Font selector -->
       <fieldset class="control-fieldset">
@@ -182,11 +224,197 @@
           </label>
         </div>
       </fieldset>
+
+      <button type="button" id="reset-easy-reading-btn" class="reset-btn">
+        Reset Easy Reading to defaults
+      </button>
     </section>
 
-    <!-- Footer actions and screen-reader status updates -->
+    <!-- TAB 2: READING RULER -->
+    <section
+      id="panel-reading-ruler"
+      class="controls tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-reading-ruler"
+      hidden
+    >
+      <label class="toggle-row" for="ruler-enabled">
+        <span class="toggle-label">Reading Ruler</span>
+        <span class="switch-wrapper">
+          <input
+            type="checkbox"
+            id="ruler-enabled"
+            class="switch-input"
+            role="switch"
+            aria-checked="false"
+          >
+          <span class="switch-track" aria-hidden="true">
+            <span class="switch-thumb"></span>
+          </span>
+          <span id="ruler-state-text" class="toggle-state" aria-hidden="true">OFF</span>
+        </span>
+      </label>
+
+      <!-- Band height slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="ruler-height" class="control-label">Band height</label>
+          <output id="ruler-height-value" for="ruler-height" class="control-value">44 px</output>
+        </div>
+        <input
+          type="range"
+          id="ruler-height"
+          class="slider"
+          min="20"
+          max="140"
+          step="4"
+          value="44"
+        >
+      </div>
+
+      <!-- Dimming strength slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="ruler-dimming" class="control-label">Dimming strength</label>
+          <output id="ruler-dimming-value" for="ruler-dimming" class="control-value">45%</output>
+        </div>
+        <input
+          type="range"
+          id="ruler-dimming"
+          class="slider"
+          min="10"
+          max="80"
+          step="5"
+          value="45"
+        >
+      </div>
+
+      <!-- Band tint selector -->
+      <fieldset class="control-fieldset">
+        <legend class="control-label">Band tint</legend>
+        <div class="tint-grid">
+          <label class="theme-card">
+            <input type="radio" name="ruler-tint" value="none" class="visually-hidden">
+            <span class="theme-pill tint-none">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">None</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="ruler-tint" value="yellow" class="visually-hidden">
+            <span class="theme-pill tint-yellow">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Yellow</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="ruler-tint" value="blue" class="visually-hidden">
+            <span class="theme-pill tint-blue">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Blue</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="ruler-tint" value="green" class="visually-hidden">
+            <span class="theme-pill tint-green">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Green</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="helper-note">
+        <strong>Keyboard tip:</strong> Press <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>Alt</kbd> + <kbd>↓</kbd>
+        on any page to move the band one line without a mouse.
+      </p>
+
+      <button type="button" id="reset-ruler-btn" class="reset-btn">
+        Reset Reading Ruler to defaults
+      </button>
+    </section>
+
+    <!-- TAB 3: COLOR HELPER -->
+    <section
+      id="panel-color-helper"
+      class="controls tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-color-helper"
+      hidden
+    >
+      <fieldset class="control-fieldset">
+        <legend class="control-label">Color Helper</legend>
+        <div class="color-type-list">
+          <label class="option-card">
+            <input type="radio" name="color-type" value="off" class="visually-hidden">
+            <span class="option-pill option-pill-left">Off</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="color-type" value="protanopia" class="visually-hidden">
+            <span class="option-pill option-pill-left">Protanopia (red-weak)</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="color-type" value="deuteranopia" class="visually-hidden">
+            <span class="option-pill option-pill-left">Deuteranopia (green-weak)</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="color-type" value="tritanopia" class="visually-hidden">
+            <span class="option-pill option-pill-left">Tritanopia (blue-weak)</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Intensity slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="color-intensity" class="control-label">Intensity</label>
+          <output id="color-intensity-value" for="color-intensity" class="control-value">80%</output>
+        </div>
+        <input
+          type="range"
+          id="color-intensity"
+          class="slider"
+          min="0"
+          max="100"
+          step="5"
+          value="80"
+        >
+      </div>
+
+      <!-- Demo simulation toggle clearly marked for demos/judges -->
+      <div class="demo-box">
+        <span class="demo-badge">Demo Tool Only (For Normal Vision)</span>
+        <label class="toggle-row toggle-row-compact" for="color-simulate">
+          <span class="toggle-label-sm">Simulate color blindness (for demos)</span>
+          <span class="switch-wrapper">
+            <input
+              type="checkbox"
+              id="color-simulate"
+              class="switch-input"
+              role="switch"
+              aria-checked="false"
+            >
+            <span class="switch-track" aria-hidden="true">
+              <span class="switch-thumb"></span>
+            </span>
+            <span id="color-simulate-state-text" class="toggle-state" aria-hidden="true">OFF</span>
+          </span>
+        </label>
+        <p id="color-mode-hint" class="demo-description">
+          Shows what a color-blind person sees (for demos and judges). Leave OFF to apply color correction.
+        </p>
+      </div>
+
+      <button type="button" id="reset-color-btn" class="reset-btn">
+        Reset Color Helper to defaults
+      </button>
+    </section>
+
+    <!-- Global Footer -->
     <footer class="popup-footer">
-      <button type="button" id="reset-btn" class="reset-btn">Reset to defaults</button>
+      <button type="button" id="turn-all-off-btn" class="all-off-btn">
+        Turn everything off
+      </button>
       <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
     </footer>
   </main>

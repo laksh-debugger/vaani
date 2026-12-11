@@ -2,7 +2,12 @@
 
 Vaani is a free, open-source Chrome extension built to make the web easier to read and use for people with disabilities in India.
 
-Right now, Vaani includes its core **extension skeleton** and **Easy Reading Mode** (designed for dyslexia and visual reading comfort). Future features—**Color Helper** (for color blindness) and an **AI Voice Assistant** (Hindi, English, and Hinglish)—can be plugged in as separate files later.
+Vaani currently includes three independent accessibility features that work alone or together:
+1. **Easy Reading Mode** (for dyslexia and visual reading comfort)
+2. **Reading Ruler** (a clear horizontal focus band that follows your mouse or keyboard)
+3. **Color Helper** (SVG Daltonization color correction + a demo simulation mode for color blindness)
+
+Future feature—an **AI Voice Assistant** (Hindi, English, and Hinglish)—can be plugged in as another file in `features/`.
 
 ---
 
@@ -18,7 +23,7 @@ Right now, Vaani includes its core **extension skeleton** and **Easy Reading Mod
 
 ### Reload after editing code
 1. Go back to `chrome://extensions`.
-2. Find **Vaani - Easy Reading Mode** and click the **Reload** (circular arrow) icon.
+2. Find **Vaani Accessibility** and click the **Reload** (circular arrow) icon.
 3. Refresh the webpage tab you are testing so it picks up the updated content script.
 
 ---
@@ -28,52 +33,63 @@ Right now, Vaani includes its core **extension skeleton** and **Easy Reading Mod
 ```
 disable people/
 ├── manifest.json            # Extension config (Manifest V3)
-├── popup.html               # Popup UI layout (controls & labels)
+├── popup.html               # Accessible tabbed popup UI (Easy Reading, Reading Ruler, Color Helper)
 ├── popup.css                # High-contrast, keyboard-accessible popup styling
-├── popup.js                 # Popup logic (reads/saves settings, sends live updates)
+├── popup.js                 # Popup logic (tabs, reads/saves settings, sends live updates)
 ├── content.js               # Content script coordinator running on webpages
 ├── shared/
-│   └── settings.js          # Default settings and color themes shared across files
+│   └── settings.js          # Default settings, themes, and ruler tints shared across files
 ├── features/
-│   └── easy-reading.js      # Easy Reading Mode CSS injector (1 <style> + CSS variables)
+│   ├── easy-reading.js      # Easy Reading Mode (1 <style> tag + CSS variables on <html>)
+│   ├── reading-ruler.js     # Reading Ruler overlay (mouse + Alt+Up/Down + reduced motion)
+│   └── color-helper.js      # Color Helper (inline SVG <feColorMatrix> filter on <body>)
 ├── fonts/
 │   ├── lexend-latin.woff2
 │   └── lexend-latin-ext.woff2
 └── README.md
 ```
 
-### What each file does
-- **`manifest.json`**: Tells Chrome this is a Manifest V3 extension, asks only for `"storage"` permission, sets `popup.html` as the toolbar popup, injects our scripts into webpages (`content_scripts`), and exposes the local `fonts/*.woff2` files via `web_accessible_resources`.
-- **`shared/settings.js`**: Holds `DEFAULT_SETTINGS`, `READING_THEMES` (Cream, Pale yellow, Pale blue, White, Dark), and `mergeWithDefaults()`. Both the popup and webpage scripts read from here so defaults never get out of sync.
-- **`popup.html` & `popup.css`**: The accessible popup window. Uses proper `<label>`/`<fieldset>` tags, large click targets, high contrast, and `:focus-visible` outlines for keyboard users.
-- **`popup.js`**: Loads saved settings into the popup UI. Whenever you flip the switch, move a slider, or click a theme, it sends a live message to the active tab and saves the settings.
-- **`content.js`**: Runs automatically inside every webpage. On page load, it reads `chrome.storage.local` and calls each registered feature (currently `easyReading`). It also listens for live messages from the popup and storage changes from other tabs.
-- **`features/easy-reading.js`**: Creates **one** `<style id="vaani-easy-reading-style">` tag and sets CSS variables (`--vaani-font`, `--vaani-size-scale`, `--vaani-bg`, etc.) on `<html>`. Changing a slider only updates the CSS variables (instant, no page reload), and turning the toggle OFF deletes that `<style>` tag and removes the variables to restore the original page.
+### How each feature works
+- **Easy Reading Mode (`features/easy-reading.js`)**: Creates **one** `<style id="vaani-easy-reading-style">` tag and sets CSS variables (`--vaani-font`, `--vaani-size-scale`, `--vaani-bg`, etc.) on `<html>`. Changing sliders updates the CSS variables instantly, and turning it OFF removes both the `<style>` tag and variables.
+- **Reading Ruler (`features/reading-ruler.js`)**: Adds a fixed overlay (`<vaani-ruler>`) directly on `<html>` with `pointer-events: none` so it never blocks clicking, selecting text, or scrolling. Top and bottom masks dim the rest of the page while leaving one clear horizontal band (with an optional light tint) that smoothly tracks your mouse or moves line-by-line with `Alt + ↑` / `Alt + ↓`. It respects `prefers-reduced-motion: reduce` and uses custom element tags so Easy Reading Mode's `div` rules do not paint over it.
+- **Color Helper (`features/color-helper.js`)**: Injects a hidden inline `<svg>` containing an `<feColorMatrix>` filter and applies `filter: url("#vaani-color-filter")` to `<body>`:
+  - **Correction mode (Daltonization)**: Estimates what color difference is lost for **Protanopia** (red-weak), **Deuteranopia** (green-weak), or **Tritanopia** (blue-weak), and shifts that lost difference into color channels the viewer *can* see—while keeping whites, grays, and black text neutral.
+  - **Simulate mode (Demo tool)**: Applies a standard color-blindness simulation matrix so people with normal vision (like hackathon judges) can see what color-blind users experience.
+  - **Intensity slider (`0%`–`100%`)**: Blends smoothly between the original colors (`0%`) and the full filter (`100%`).
 
-### How the popup talks to the page & saves settings
-1. **Live updates while dragging sliders**: `popup.js` calls `chrome.tabs.sendMessage(activeTab.id, { type: "VAANI_UPDATE_SETTINGS", settings })`. `content.js` receives this message immediately and passes it to `features/easy-reading.js`.
-2. **Saving settings**: `popup.js` writes `vaaniSettings` into `chrome.storage.local`.
-3. **Persistence across tabs and restarts**: When you reopen the popup, `popup.js` reads `chrome.storage.local` to restore your last choices. When you open a new webpage, `content.js` reads `chrome.storage.local` on load and applies your settings automatically. Other open tabs also stay in sync via `chrome.storage.onChanged`.
-
-### Adding future features later
-To add **Color Helper** or **Voice Assistant** later without rewriting existing code:
-1. Add its default settings block in `shared/settings.js`.
-2. Create `features/color-helper.js` (or `features/voice-assistant.js`) and register it on `globalThis.VaaniFeatures`.
-3. Add the new file path to `content_scripts[0].js` in `manifest.json`.
-4. Call it inside `applyAllFeatures()` in `content.js` and add its controls in `popup.html` / `popup.js`.
+### Known limitations of CSS filters
+- Applying `filter` to `<body>` instead of `<html>` keeps overlays mounted on `<html>` (like Vaani's Reading Ruler) fixed and untinted, but `position: fixed` elements *inside* `<body>` (such as some sticky headers or floating chat buttons) may scroll with the page instead of staying pinned.
+- On very heavy pages with lots of animations or videos, full-page SVG filtering can increase GPU usage or cause slight scroll lag. Turning Color Helper to **Off** (or `0%`) removes the filter completely.
 
 ---
 
-## 3. Test Checklist (Wikipedia & a News Website)
+## 3. Test Checklist
 
-Test on **[Wikipedia](https://en.wikipedia.org/wiki/India)** (or Hindi Wikipedia `hi.wikipedia.org`) and a news website (such as **The Hindu**, **BBC News**, or **Indian Express**):
+Test on:
+1. **`https://en.wikipedia.org/wiki/Color_blindness`** (great for testing Color Helper on the Ishihara color-blindness test plates)
+2. **A long news article** (such as BBC News, The Hindu, or Indian Express)
+3. **`https://en.wikipedia.org/wiki/India`** (Easy Reading + audio/infobox layout)
 
-- [ ] **Master toggle ON**: Open the popup and switch **Easy Reading Mode** ON. The page updates immediately without reloading.
-- [ ] **Font switching**: Click **Lexend**, **Verdana**, and **Arial**. Verify article paragraphs change font, while icons (search magnifying glass, menu bars, Wikipedia icons) still look normal and do not turn into broken boxes.
-- [ ] **Live sliders**: Drag **Text size** (100%–200%), **Letter spacing**, **Word spacing**, **Line height**, and **Maximum line width**. Verify changes happen smoothly in real time as you drag, and long paragraphs become narrower when you lower maximum line width.
-- [ ] **Left alignment**: Check that article paragraphs are left-aligned (not justified).
-- [ ] **Background choices**: Click **Cream**, **Pale yellow**, **Pale blue**, **White**, and **Dark**. Verify text remains clear and easy to read on every background, images look normal, and search boxes/buttons remain usable.
-- [ ] **Reset to defaults**: Click **Reset to defaults** and verify all sliders, font (`Lexend`), and background (`Cream`) return to their starting values.
-- [ ] **Persistence**: Close the popup, reopen it (settings match your last choices), and open a new Wikipedia article in a new tab (settings apply automatically on load).
-- [ ] **Master toggle OFF**: Switch **Easy Reading Mode** OFF. Verify the webpage returns completely to its original appearance.
-- [ ] **Keyboard navigation**: Open the popup, press `Tab` / `Shift+Tab`, `Space` on the toggle, and Arrow keys on sliders and radio choices. Verify visible focus outlines appear on every control.
+### Easy Reading Mode
+- [ ] Switch **Easy Reading Mode** ON and verify font (`Lexend`, `Verdana`, `Arial`), sliders, and background themes (**Cream**, **Pale yellow**, **Pale blue**, **White**, **Dark**) update live.
+- [ ] Verify images, Wikipedia icons, and audio players remain clear and unbroken.
+- [ ] Click **Reset Easy Reading to defaults** and confirm settings reset.
+
+### Reading Ruler
+- [ ] Open the **Reading Ruler** tab and switch it ON. Move your mouse up and down and confirm the clear band follows smoothly while the rest of the page dims.
+- [ ] Try clicking links, selecting text, and scrolling through the long news article while the ruler is ON—nothing should be blocked.
+- [ ] Adjust **Band height**, **Dimming strength**, and **Band tint** (**None**, **Yellow**, **Blue**, **Green**) and confirm live updates.
+- [ ] Press `Alt + ↑` and `Alt + ↓` on the webpage to move the band one line without using the mouse.
+- [ ] Switch **Reading Ruler** OFF and confirm the overlay disappears completely.
+
+### Color Helper (`en.wikipedia.org/wiki/Color_blindness`)
+- [ ] Scroll to the Ishihara color-vision test plates on `en.wikipedia.org/wiki/Color_blindness`.
+- [ ] Turn on **Simulate color blindness (for demos)** and pick **Protanopia** or **Deuteranopia** at `100%` intensity—the hidden numbers in the red-green plates become hard or impossible to read, showing what color-blind users experience.
+- [ ] Turn **Simulate** OFF (back to correction mode) and slide **Intensity** from `0%` to `100%`—colors shift so hard-to-distinguish regions separate while normal text and white backgrounds stay clean.
+- [ ] Select **Off** (or click **Reset Color Helper to defaults**) and verify original colors return.
+
+### Combined Features, Persistence & Global Controls
+- [ ] Turn **Easy Reading Mode**, **Reading Ruler**, and **Color Helper** ON at the same time on the long news article. Confirm the Reading Ruler stays pinned when scrolling and keeps its tint.
+- [ ] Close and reopen the popup, and open a new tab—verify all choices are saved and restored automatically.
+- [ ] Click **Turn everything off** and confirm all three features turn off immediately.
+- [ ] Test keyboard navigation in the popup (`Tab`, `Shift+Tab`, `ArrowLeft`/`ArrowRight` on tabs, `Space`, and arrow keys on sliders/radios).

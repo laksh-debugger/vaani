@@ -12,9 +12,12 @@
     if (features.easyReading) {
       features.easyReading.apply(settings.easyReading);
     }
-
-    // Future features (e.g., features.colorHelper, features.voiceAssistant)
-    // will be called here in the same way.
+    if (features.readingRuler) {
+      features.readingRuler.apply(settings.readingRuler);
+    }
+    if (features.colorHelper) {
+      features.colorHelper.apply(settings.colorHelper);
+    }
   }
 
   // 1. Apply saved settings automatically when a new page opens.
