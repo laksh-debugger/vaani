@@ -127,8 +127,14 @@
         background-color: var(--vaani-bg) !important;
         color: var(--vaani-text) !important;
       }
-      main, article, section, aside, header, footer, nav,
-      div[role="main"], div[class*="mw-"], div[class*="article" i], div[class*="story" i], div[class*="post" i],
+      main, article,
+      section:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      aside:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      header:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      footer:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      nav:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      div[role="main"]:not(:empty), div[class*="mw-"]:not(:empty),
+      div[class*="article" i]:not(:empty), div[class*="story" i]:not(:empty), div[class*="post" i]:not(:empty),
       table, thead, tbody, tr, th, td, blockquote, figure, figcaption, dl, ul, ol {
         background-color: var(--vaani-bg) !important;
         color: var(--vaani-text) !important;
