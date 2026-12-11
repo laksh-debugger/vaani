@@ -49,9 +49,101 @@
     ':not([class*="vjs-"]):not([class*="vjs-"] *)';
 
   // Build the static CSS text once. All dynamic values come from var(--vaani-*).
-  function buildCssText() {
+  // Complex chat apps like web.whatsapp.com use obfuscated StyleX classes for dark/light bubbles,
+  // so we skip background/color overrides there to avoid patchy contrast while keeping typography.
+  function buildCssText(includeColors) {
     const lexendLatinUrl = chrome.runtime.getURL("fonts/lexend-latin.woff2");
     const lexendLatinExtUrl = chrome.runtime.getURL("fonts/lexend-latin-ext.woff2");
+
+    const colorRules = includeColors ? `
+      /* Background and readable text colors */
+      html, body {
+        background-color: var(--vaani-bg) !important;
+        color: var(--vaani-text) !important;
+      }
+      main, article,
+      body > header,
+      section:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      aside:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      footer:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      nav:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
+      div[role="main"]:not(:empty), div[class*="mw-"]:not(:empty),
+      div[class*="article" i]:not(:empty), div[class*="story" i]:not(:empty), div[class*="post" i]:not(:empty),
+      table, thead, tbody, tr, th, td, blockquote, figure, figcaption, dl, ul, ol {
+        background-color: var(--vaani-bg) !important;
+        color: var(--vaani-text) !important;
+      }
+      p, li, dt, dd, h1, h2, h3, h4, h5, h6, label, legend, caption,
+      main span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      article span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      p span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      li span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      td span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      th span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      blockquote span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[role="main"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="mw-"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="article" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="story" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="post" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      body > header div,
+      body > header span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      strong, em, b, small {
+        color: var(--vaani-text) !important;
+      }
+      a${NOT_MEDIA_PLAYER}, a${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
+        color: var(--vaani-link) !important;
+      }
+
+      /* Keep form inputs, buttons, and code blocks usable and high-contrast inside reading layouts */
+      form input${NOT_MEDIA_PLAYER},
+      form textarea${NOT_MEDIA_PLAYER},
+      form select${NOT_MEDIA_PLAYER},
+      form button${NOT_MEDIA_PLAYER},
+      main input${NOT_MEDIA_PLAYER},
+      main button${NOT_MEDIA_PLAYER},
+      article button${NOT_MEDIA_PLAYER},
+      nav button${NOT_MEDIA_PLAYER},
+      div[class*="mw-"] input${NOT_MEDIA_PLAYER},
+      div[class*="mw-"] button${NOT_MEDIA_PLAYER} {
+        background-color: var(--vaani-surface) !important;
+        color: var(--vaani-text) !important;
+        border-color: var(--vaani-border) !important;
+      }
+      form button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      main button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      article button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      nav button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      div[class*="mw-"] button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
+        color: var(--vaani-text) !important;
+      }
+      /* Clear dark-mode fade/gradient overlays inside search bars */
+      form div,
+      form div::before,
+      form div::after,
+      [role="search"] div,
+      [role="search"] div::before,
+      [role="search"] div::after,
+      .fade-wrapper,
+      .fade {
+        background-image: none !important;
+      }
+      [role="search"] div:empty,
+      form div:empty,
+      [class*="search" i] [class*="fade" i],
+      [class*="search" i] [class*="gradient" i] {
+        background-color: transparent !important;
+      }
+      pre, code, kbd, samp {
+        background-color: var(--vaani-surface) !important;
+        color: var(--vaani-text) !important;
+      }
+
+      /* Keep images and media untouched */
+      img, picture, video, canvas, svg {
+        background-color: transparent !important;
+      }
+    ` : "";
 
     return `
       /* Locally bundled Lexend font (Latin-Extended & Latin ranges only, so Hindi/regional scripts fall back cleanly) */
@@ -122,108 +214,7 @@
         max-width: var(--vaani-max-width) !important;
       }
 
-      /* Background and readable text colors */
-      html, body {
-        background-color: var(--vaani-bg) !important;
-        color: var(--vaani-text) !important;
-      }
-      main, article,
-      body > header,
-      section:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
-      aside:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
-      footer:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
-      nav:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
-      div[role="main"]:not(:empty), div[class*="mw-"]:not(:empty),
-      div[class*="article" i]:not(:empty), div[class*="story" i]:not(:empty), div[class*="post" i]:not(:empty),
-      #app, #side, #pane-side, #main, #main > header, #main > footer, #side header,
-      [role="grid"], [role="row"], [role="gridcell"],
-      table, thead, tbody, tr, th, td, blockquote, figure, figcaption, dl, ul, ol {
-        background-color: var(--vaani-bg) !important;
-        color: var(--vaani-text) !important;
-      }
-      p, li, dt, dd, h1, h2, h3, h4, h5, h6, label, legend, caption,
-      main span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      article span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      p span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      li span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      td span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      th span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      blockquote span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      div[role="main"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      div[class*="mw-"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      div[class*="article" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      div[class*="story" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      div[class*="post" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      body > header div,
-      body > header span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      #pane-side span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      #main span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      [role="row"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      #main header div,
-      #side header div,
-      strong, em, b, small {
-        color: var(--vaani-text) !important;
-      }
-      a${NOT_MEDIA_PLAYER}, a${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
-        color: var(--vaani-link) !important;
-      }
-
-      /* Keep form inputs, buttons, and code blocks usable and high-contrast inside reading layouts */
-      form input${NOT_MEDIA_PLAYER},
-      form textarea${NOT_MEDIA_PLAYER},
-      form select${NOT_MEDIA_PLAYER},
-      form button${NOT_MEDIA_PLAYER},
-      main input${NOT_MEDIA_PLAYER},
-      main button${NOT_MEDIA_PLAYER},
-      article button${NOT_MEDIA_PLAYER},
-      nav button${NOT_MEDIA_PLAYER},
-      div[class*="mw-"] input${NOT_MEDIA_PLAYER},
-      div[class*="mw-"] button${NOT_MEDIA_PLAYER},
-      #side input${NOT_MEDIA_PLAYER},
-      #side button${NOT_MEDIA_PLAYER},
-      #main input${NOT_MEDIA_PLAYER},
-      #main button${NOT_MEDIA_PLAYER},
-      #main footer [contenteditable="true"],
-      [data-testid="msg-container"] {
-        background-color: var(--vaani-surface) !important;
-        color: var(--vaani-text) !important;
-        border-color: var(--vaani-border) !important;
-      }
-      form button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      main button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      article button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      nav button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      div[class*="mw-"] button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      #side button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      #main button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
-        color: var(--vaani-text) !important;
-      }
-      /* Clear dark-mode fade/gradient overlays inside search bars */
-      form div,
-      form div::before,
-      form div::after,
-      [role="search"] div,
-      [role="search"] div::before,
-      [role="search"] div::after,
-      .fade-wrapper,
-      .fade {
-        background-image: none !important;
-      }
-      [role="search"] div:empty,
-      form div:empty,
-      [class*="search" i] [class*="fade" i],
-      [class*="search" i] [class*="gradient" i] {
-        background-color: transparent !important;
-      }
-      pre, code, kbd, samp {
-        background-color: var(--vaani-surface) !important;
-        color: var(--vaani-text) !important;
-      }
-
-      /* Keep images and media untouched */
-      img, picture, video, canvas, svg {
-        background-color: transparent !important;
-      }
+      ${colorRules}
     `;
   }
 
@@ -264,9 +255,10 @@
 
     // Inject the single <style> element once if it does not already exist.
     if (!document.getElementById(STYLE_ELEMENT_ID)) {
+      const includeColors = window.location.hostname !== "web.whatsapp.com";
       const styleEl = document.createElement("style");
       styleEl.id = STYLE_ELEMENT_ID;
-      styleEl.textContent = buildCssText();
+      styleEl.textContent = buildCssText(includeColors);
       (document.head || root).appendChild(styleEl);
     }
   }
