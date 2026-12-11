@@ -135,6 +135,8 @@
       nav:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
       div[role="main"]:not(:empty), div[class*="mw-"]:not(:empty),
       div[class*="article" i]:not(:empty), div[class*="story" i]:not(:empty), div[class*="post" i]:not(:empty),
+      #app, #side, #pane-side, #main, #main > header, #main > footer, #side header,
+      [role="grid"], [role="row"], [role="gridcell"],
       table, thead, tbody, tr, th, td, blockquote, figure, figcaption, dl, ul, ol {
         background-color: var(--vaani-bg) !important;
         color: var(--vaani-text) !important;
@@ -154,6 +156,11 @@
       div[class*="post" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
       body > header div,
       body > header span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      #pane-side span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      #main span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      [role="row"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      #main header div,
+      #side header div,
       strong, em, b, small {
         color: var(--vaani-text) !important;
       }
@@ -171,7 +178,13 @@
       article button${NOT_MEDIA_PLAYER},
       nav button${NOT_MEDIA_PLAYER},
       div[class*="mw-"] input${NOT_MEDIA_PLAYER},
-      div[class*="mw-"] button${NOT_MEDIA_PLAYER} {
+      div[class*="mw-"] button${NOT_MEDIA_PLAYER},
+      #side input${NOT_MEDIA_PLAYER},
+      #side button${NOT_MEDIA_PLAYER},
+      #main input${NOT_MEDIA_PLAYER},
+      #main button${NOT_MEDIA_PLAYER},
+      #main footer [contenteditable="true"],
+      [data-testid="msg-container"] {
         background-color: var(--vaani-surface) !important;
         color: var(--vaani-text) !important;
         border-color: var(--vaani-border) !important;
@@ -180,7 +193,9 @@
       main button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
       article button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
       nav button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      div[class*="mw-"] button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
+      div[class*="mw-"] button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      #side button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      #main button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
         color: var(--vaani-text) !important;
       }
       /* Clear dark-mode fade/gradient overlays inside search bars */
