@@ -594,24 +594,46 @@
         currentSettings.aiSummary.language
       );
 
-      const endpoint =
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const modelsToTry = ["gemini-flash-latest", "gemini-flash-lite-latest"];
+      let data = null;
+      let lastErrorMsg = "";
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      });
+      for (const modelName of modelsToTry) {
+        const endpoint =
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
-      const data = await response.json();
-      if (!response.ok) {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+
+        data = await response.json();
+        if (response.ok) {
+          lastErrorMsg = "";
+          break;
+        }
+
         if (response.status === 429) {
           throw new Error("Rate limit reached. Please wait a few seconds and try again.");
         }
-        const apiMsg = data && data.error && data.error.message;
-        throw new Error(apiMsg || `Gemini API error (${response.status}).`);
+
+        lastErrorMsg =
+          (data && data.error && data.error.message) || `Gemini API error (${response.status}).`;
+
+        // Retry fallback model only on temporary 503 overload or 404 model unavailability.
+        if (response.status !== 503 && response.status !== 404) {
+          throw new Error(lastErrorMsg);
+        }
+      }
+
+      if (lastErrorMsg) {
+        throw new Error(lastErrorMsg);
       }
 
       const generatedText =
