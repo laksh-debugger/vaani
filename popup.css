@@ -26,7 +26,7 @@
 
 body {
   margin: 0;
-  width: 460px;
+  width: 420px;
   font-family: "VaaniLexend", Verdana, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.45;
@@ -85,8 +85,8 @@ body {
 
 .tab-list {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
 }
 
 .tab-btn {
@@ -559,19 +559,55 @@ body {
   background-color: #ffb25c;
 }
 
-/* AI Summarize & Explain controls */
+/* AI Explain & Read Aloud unified box */
+.ai-hero-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 2px solid #bfdbfe;
+  border-radius: 10px;
+  background-color: #f0f7ff;
+}
+
 .ai-output-box {
-  min-height: 100px;
-  max-height: 190px;
+  min-height: 76px;
+  max-height: 140px;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 2px solid #cbd5e1;
   border-radius: 8px;
-  background-color: #f8fafc;
+  background-color: #ffffff;
   color: #0f172a;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.5;
   white-space: pre-wrap;
+}
+
+.api-details {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background-color: #f8fafc;
+}
+
+.api-summary {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.api-summary:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 2px;
+}
+
+.api-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .ai-output-box:focus-visible {

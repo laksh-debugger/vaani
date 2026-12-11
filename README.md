@@ -2,12 +2,11 @@
 
 Vaani is a free, open-source Chrome extension built to make the web easier to read and use for people with disabilities in India.
 
-Vaani includes five independent accessibility features that work alone or together:
+Vaani includes four independent accessibility features that work alone or together:
 1. **Easy Reading Mode** (for dyslexia and visual reading comfort)
 2. **Reading Ruler** (a clear horizontal focus band that follows your mouse or keyboard)
 3. **Color Helper** (SVG Daltonization color correction + a demo simulation mode for color blindness)
-4. **Read Aloud** (built-in text-to-speech with live word & sentence highlighting in English and Hindi)
-5. **AI Explain** (summarizes and explains the page in **Hinglish**, **English**, or **Hindi** using your own Gemini API key, and can read the explanation aloud)
+4. **Read Aloud & AI Explain** (1-click AI summary/explanation of the screen in **Hinglish**, **English**, or **Hindi** spoken aloud, plus exact word-by-word page reading)
 
 ---
 
@@ -87,8 +86,7 @@ disable people/
 - [ ] **Combined with Easy Reading & Reading Ruler**: Turn **Easy Reading Mode**, **Reading Ruler**, and **Read Aloud** ON together on a news article—verify the floating bar adopts your Easy Reading theme colors and highlights remain clear.
 - [ ] **Turn everything off**: Click **Turn everything off** in the popup and confirm Easy Reading, Reading Ruler, Color Helper, and Read Aloud all stop immediately across open tabs.
 
-### AI Explain (`AI Explain` tab)
-- [ ] Get a free Gemini API key from `aistudio.google.com`, paste it in the **Gemini API Key** field, and confirm it persists when you close and reopen the popup.
-- [ ] Open `https://en.wikipedia.org/wiki/India` (or any long news article), pick **Hinglish**, **English**, or **Hindi**, and click **Summarize & Explain Page**.
-- [ ] Highlight a difficult paragraph and click **Explain Selected Text**.
-- [ ] Click **🔊 Read aloud** on the explanation box to hear Vaani read the simplified explanation out loud.
+### Read Aloud & AI Explain (`Read Aloud` tab)
+- [ ] **Save API key once:** Open **Gemini API Key (save once)** in the **Read Aloud** tab and paste your free Gemini key (`aistudio.google.com`), OR paste it once into `shared/local-config.js` (gitignored). Confirm it stays saved when you close and reopen the popup.
+- [ ] **1-Click Explain & Read (`https://en.wikipedia.org/wiki/India`):** Choose **Hinglish**, **English**, or **Hindi**, and click **Explain & Read Page**. Confirm Vaani generates a short, simple explanation and immediately reads it aloud.
+- [ ] **Exact page reading:** Click **Read exact page** and verify word/sentence highlighting, auto-scroll, **Prev / Play-Pause / Next / Stop**, **Speed** (`0.5x`–`2.0x`), and **Highlight color** (**Yellow**, **Green**, **Blue**, **Orange**).

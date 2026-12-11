@@ -64,18 +64,6 @@
           <span>Read Aloud</span>
           <span id="dot-read-aloud" class="tab-dot" aria-hidden="true"></span>
         </button>
-        <button
-          type="button"
-          id="tab-ai-summary"
-          class="tab-btn"
-          role="tab"
-          aria-selected="false"
-          aria-controls="panel-ai-summary"
-          tabindex="-1"
-        >
-          <span>AI Explain</span>
-          <span id="dot-ai-summary" class="tab-dot" aria-hidden="true"></span>
-        </button>
       </div>
     </header>
 
@@ -434,7 +422,7 @@
       </button>
     </section>
 
-    <!-- TAB 4: READ ALOUD -->
+    <!-- TAB 4: READ ALOUD & AI EXPLAIN -->
     <section
       id="panel-read-aloud"
       class="controls tab-panel"
@@ -442,13 +430,52 @@
       aria-labelledby="tab-read-aloud"
       hidden
     >
-      <!-- Start reading buttons -->
+      <!-- 1-click AI Explain & Read Aloud (for blind users & quick demos) -->
+      <div class="ai-hero-box">
+        <div class="read-start-grid">
+          <button type="button" id="ai-explain-page-btn" class="primary-btn">
+            Explain &amp; Read Page
+          </button>
+          <button type="button" id="ai-explain-selection-btn" class="playback-btn">
+            Explain Selection
+          </button>
+        </div>
+
+        <fieldset class="control-fieldset">
+          <legend class="control-label">Explain in</legend>
+          <div class="option-grid font-grid">
+            <label class="option-card">
+              <input type="radio" name="ai-language" value="hinglish" class="visually-hidden">
+              <span class="option-pill">Hinglish</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="ai-language" value="english" class="visually-hidden">
+              <span class="option-pill">English</span>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="ai-language" value="hindi" class="visually-hidden">
+              <span class="option-pill">Hindi</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div
+          id="ai-summary-output"
+          class="ai-output-box"
+          tabindex="0"
+          role="region"
+          aria-live="polite"
+          aria-label="AI explanation output"
+        >Press "Explain &amp; Read Page" to hear a simple AI summary of this screen.</div>
+      </div>
+
+      <!-- Exact text reading (no AI) -->
       <div class="read-start-grid">
-        <button type="button" id="read-selection-btn" class="primary-btn">
-          Read selected text
+        <button type="button" id="read-page-btn" class="playback-btn">
+          Read exact page
         </button>
-        <button type="button" id="read-page-btn" class="primary-btn">
-          Read this page
+        <button type="button" id="read-selection-btn" class="playback-btn">
+          Read selected text
         </button>
       </div>
 
@@ -529,6 +556,29 @@
         </div>
       </fieldset>
 
+      <!-- Collapsible Gemini API key section (saved locally once) -->
+      <details class="api-details">
+        <summary class="api-summary">Gemini API Key (save once)</summary>
+        <div class="api-details-body">
+          <div class="api-key-row">
+            <input
+              type="password"
+              id="ai-api-key"
+              class="api-key-input"
+              placeholder="Paste Gemini API key (AIza...)"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="button" id="ai-toggle-key-btn" class="playback-btn" aria-label="Show or hide API key">
+              Show
+            </button>
+          </div>
+          <p class="helper-note">
+            Saved automatically on your PC. You can also put it once in <code>shared/local-config.js</code> (ignored by git).
+          </p>
+        </div>
+      </details>
+
       <p class="helper-note">
         <strong>Shortcuts:</strong> <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to start/pause reading,
         <kbd>Esc</kbd> to stop.
@@ -536,102 +586,6 @@
 
       <button type="button" id="reset-read-aloud-btn" class="reset-btn">
         Reset Read Aloud to defaults
-      </button>
-    </section>
-
-    <!-- TAB 5: AI SUMMARIZE & EXPLAIN -->
-    <section
-      id="panel-ai-summary"
-      class="controls tab-panel"
-      role="tabpanel"
-      aria-labelledby="tab-ai-summary"
-      hidden
-    >
-      <!-- Output language -->
-      <fieldset class="control-fieldset">
-        <legend class="control-label">Explain in</legend>
-        <div class="option-grid font-grid">
-          <label class="option-card">
-            <input type="radio" name="ai-language" value="hinglish" class="visually-hidden">
-            <span class="option-pill">Hinglish</span>
-          </label>
-          <label class="option-card">
-            <input type="radio" name="ai-language" value="english" class="visually-hidden">
-            <span class="option-pill">English</span>
-          </label>
-          <label class="option-card">
-            <input type="radio" name="ai-language" value="hindi" class="visually-hidden">
-            <span class="option-pill">Hindi</span>
-          </label>
-        </div>
-      </fieldset>
-
-      <!-- Mode: Summarize vs Explain simply -->
-      <fieldset class="control-fieldset">
-        <legend class="control-label">Style</legend>
-        <div class="read-start-grid">
-          <label class="option-card">
-            <input type="radio" name="ai-mode" value="explain" class="visually-hidden">
-            <span class="option-pill">Explain simply</span>
-          </label>
-          <label class="option-card">
-            <input type="radio" name="ai-mode" value="summarize" class="visually-hidden">
-            <span class="option-pill">Short summary</span>
-          </label>
-        </div>
-      </fieldset>
-
-      <!-- Trigger buttons -->
-      <div class="read-start-grid">
-        <button type="button" id="ai-explain-page-btn" class="primary-btn">
-          Summarize &amp; Explain Page
-        </button>
-        <button type="button" id="ai-explain-selection-btn" class="playback-btn">
-          Explain Selected Text
-        </button>
-      </div>
-
-      <!-- AI response box -->
-      <div class="control-group">
-        <div class="control-header">
-          <label for="ai-summary-output" class="control-label">Explanation</label>
-          <button type="button" id="ai-speak-btn" class="mini-speak-btn" disabled>
-            🔊 Read aloud
-          </button>
-        </div>
-        <div
-          id="ai-summary-output"
-          class="ai-output-box"
-          tabindex="0"
-          role="region"
-          aria-live="polite"
-          aria-label="AI explanation output"
-        >Click "Summarize &amp; Explain Page" to get an easy explanation of this page.</div>
-      </div>
-
-      <!-- Gemini API key input (saved locally only) -->
-      <div class="control-group">
-        <label for="ai-api-key" class="control-label">Gemini API Key (saved locally on your PC)</label>
-        <div class="api-key-row">
-          <input
-            type="password"
-            id="ai-api-key"
-            class="api-key-input"
-            placeholder="Paste Gemini API key (AIza...)"
-            autocomplete="off"
-            spellcheck="false"
-          >
-          <button type="button" id="ai-toggle-key-btn" class="playback-btn" aria-label="Show or hide API key">
-            Show
-          </button>
-        </div>
-        <p class="helper-note">
-          Get a free key at <strong>aistudio.google.com</strong>. Your key stays in local storage and is never uploaded to GitHub.
-        </p>
-      </div>
-
-      <button type="button" id="reset-ai-btn" class="reset-btn">
-        Reset AI settings to defaults
       </button>
     </section>
 
@@ -644,6 +598,7 @@
     </footer>
   </main>
 
+  <script src="shared/local-config.js"></script>
   <script src="shared/settings.js"></script>
   <script src="popup.js"></script>
 </body>

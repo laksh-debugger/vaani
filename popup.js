@@ -12,7 +12,6 @@
   const dotReadingRuler = document.getElementById("dot-reading-ruler");
   const dotColorHelper = document.getElementById("dot-color-helper");
   const dotReadAloud = document.getElementById("dot-read-aloud");
-  const dotAiSummary = document.getElementById("dot-ai-summary");
 
   // Easy Reading controls.
   const easyEnabledInput = document.getElementById("easy-reading-enabled");
@@ -64,16 +63,14 @@
   const highlightColorRadios = document.querySelectorAll('input[name="highlight-color"]');
   const resetReadAloudBtn = document.getElementById("reset-read-aloud-btn");
 
-  // AI Explain controls.
+  // AI Explain controls (inside Read Aloud tab).
   const aiLanguageRadios = document.querySelectorAll('input[name="ai-language"]');
-  const aiModeRadios = document.querySelectorAll('input[name="ai-mode"]');
   const aiExplainPageBtn = document.getElementById("ai-explain-page-btn");
   const aiExplainSelectionBtn = document.getElementById("ai-explain-selection-btn");
-  const aiSpeakBtn = document.getElementById("ai-speak-btn");
   const aiSummaryOutput = document.getElementById("ai-summary-output");
   const aiApiKeyInput = document.getElementById("ai-api-key");
   const aiToggleKeyBtn = document.getElementById("ai-toggle-key-btn");
-  const resetAiBtn = document.getElementById("reset-ai-btn");
+  const apiDetailsEl = document.querySelector(".api-details");
 
   // Global footer controls.
   const turnAllOffBtn = document.getElementById("turn-all-off-btn");
@@ -199,18 +196,14 @@
       radio.checked = radio.value === readAloud.highlightColor;
     });
 
-    // AI Explain
+    // AI Explain (inside Read Aloud)
     const aiSummary = settings.aiSummary;
     aiLanguageRadios.forEach((radio) => {
       radio.checked = radio.value === aiSummary.language;
     });
-    aiModeRadios.forEach((radio) => {
-      radio.checked = radio.value === aiSummary.mode;
-    });
     if (document.activeElement !== aiApiKeyInput) {
       aiApiKeyInput.value = aiSummary.apiKey || "";
     }
-    dotAiSummary.classList.toggle("is-active", Boolean((aiSummary.apiKey || "").trim()));
   }
 
   // Read current UI controls into currentSettings.
@@ -253,9 +246,7 @@
         language:
           (document.querySelector('input[name="ai-language"]:checked') || {}).value ||
           DEFAULT_SETTINGS.aiSummary.language,
-        mode:
-          (document.querySelector('input[name="ai-mode"]:checked') || {}).value ||
-          DEFAULT_SETTINGS.aiSummary.mode,
+        mode: "explain",
         apiKey: aiApiKeyInput.value.trim()
       }
     };
@@ -537,14 +528,14 @@
   });
 
   resetReadAloudBtn.addEventListener("click", () => {
+    const keepKey = currentSettings.aiSummary.apiKey;
     currentSettings.readAloud = { ...DEFAULT_SETTINGS.readAloud };
+    currentSettings.aiSummary = { ...DEFAULT_SETTINGS.aiSummary, apiKey: keepKey };
     applyAndPersist(true, "Read Aloud settings reset to defaults.");
   });
 
-  // AI Summarize & Explain (calls Gemini API directly from popup using user's local key).
-  let lastAiExplanation = "";
-
-  function buildGeminiPrompt(pageTitle, pageText, language, mode) {
+  // AI Explain & Read Aloud (1-click: summarizes the screen in simple language and speaks it).
+  function buildGeminiPrompt(pageTitle, pageText, language) {
     const langInstruction =
       language === "hindi"
         ? "Write your entire answer in simple, everyday Hindi (Devanagari script: हिंदी)."
@@ -552,36 +543,35 @@
           ? "Write your answer in friendly, simple Hinglish (everyday Hindi words written in English letters, like normal Indian conversation)."
           : "Write your answer in very simple, clear everyday English.";
 
-    const styleInstruction =
-      mode === "summarize"
-        ? "Summarize the main points in 4 to 5 short bullet points."
-        : "Explain what this page says in easy, beginner-friendly language, with 1 short overview sentence and 3 to 4 simple bullet points. Avoid heavy jargon.";
-
     return [
-      "You are Vaani, a helpful accessibility assistant.",
+      "You are Vaani, a helpful accessibility voice assistant for a blind user.",
       langInstruction,
-      styleInstruction,
-      "Keep sentences short so they sound natural when read aloud.",
+      "Explain what is on this screen in 3 to 5 short, clear sentences so it sounds natural when read aloud. Avoid symbols, markdown asterisks, or heavy jargon.",
       pageTitle ? `Page title: ${pageTitle}` : "",
-      "Content:",
+      "Screen content:",
       pageText
     ].filter(Boolean).join("\n\n");
   }
 
   async function runAiExplain(sourceMode) {
     readUI();
-    const apiKey = currentSettings.aiSummary.apiKey;
+    const localFallbackKey =
+      (globalThis.VAANI_LOCAL_CONFIG && globalThis.VAANI_LOCAL_CONFIG.geminiApiKey) || "";
+    const apiKey = (currentSettings.aiSummary.apiKey || localFallbackKey).trim();
+
     if (!apiKey) {
-      statusMessage.textContent = "Please paste your free Gemini API key below first.";
+      if (apiDetailsEl) {
+        apiDetailsEl.open = true;
+      }
+      statusMessage.textContent = "Paste your Gemini API key once below (saved on your PC).";
       aiApiKeyInput.focus();
       return;
     }
 
     aiExplainPageBtn.disabled = true;
     aiExplainSelectionBtn.disabled = true;
-    aiSpeakBtn.disabled = true;
-    aiSummaryOutput.textContent = "Reading page and generating easy explanation...";
-    statusMessage.textContent = "Contacting Gemini...";
+    aiSummaryOutput.textContent = "Reading screen and preparing easy explanation...";
+    statusMessage.textContent = "Thinking...";
 
     try {
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -601,8 +591,7 @@
       const prompt = buildGeminiPrompt(
         pageData.title,
         pageData.text,
-        currentSettings.aiSummary.language,
-        currentSettings.aiSummary.mode
+        currentSettings.aiSummary.language
       );
 
       const endpoint =
@@ -638,10 +627,17 @@
         throw new Error("Gemini returned an empty response. Try again.");
       }
 
-      lastAiExplanation = generatedText;
       aiSummaryOutput.textContent = generatedText;
-      aiSpeakBtn.disabled = false;
-      statusMessage.textContent = "Explanation ready! Click 'Read aloud' to listen.";
+
+      // Immediately start speaking the AI explanation aloud for the user.
+      const speakRes = await chrome.tabs.sendMessage(activeTab.id, {
+        type: "VAANI_SPEAK_CUSTOM_TEXT",
+        text: generatedText
+      });
+      if (speakRes && speakRes.status) {
+        updatePlaybackUI(speakRes.status);
+      }
+      statusMessage.textContent = "Explaining and reading aloud...";
     } catch (err) {
       const msg = err && err.message ? err.message : "Could not generate explanation.";
       aiSummaryOutput.textContent = msg;
@@ -655,32 +651,7 @@
   aiExplainPageBtn.addEventListener("click", () => runAiExplain("page"));
   aiExplainSelectionBtn.addEventListener("click", () => runAiExplain("selection"));
 
-  aiSpeakBtn.addEventListener("click", async () => {
-    if (!lastAiExplanation) {
-      return;
-    }
-    try {
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!activeTab || typeof activeTab.id !== "number") {
-        return;
-      }
-      const res = await chrome.tabs.sendMessage(activeTab.id, {
-        type: "VAANI_SPEAK_CUSTOM_TEXT",
-        text: lastAiExplanation
-      });
-      if (res && res.status) {
-        updatePlaybackUI(res.status);
-      }
-      statusMessage.textContent = "Reading AI explanation aloud...";
-    } catch (_) {
-      statusMessage.textContent = "Refresh this webpage once to read aloud.";
-    }
-  });
-
   aiLanguageRadios.forEach((radio) => {
-    radio.addEventListener("change", () => handleControlChange(true, ""));
-  });
-  aiModeRadios.forEach((radio) => {
     radio.addEventListener("change", () => handleControlChange(true, ""));
   });
   aiApiKeyInput.addEventListener("input", () => {
@@ -699,14 +670,6 @@
     aiApiKeyInput.type = isPassword ? "text" : "password";
     aiToggleKeyBtn.textContent = isPassword ? "Hide" : "Show";
   });
-  resetAiBtn.addEventListener("click", () => {
-    const keepKey = currentSettings.aiSummary.apiKey;
-    currentSettings.aiSummary = {
-      ...DEFAULT_SETTINGS.aiSummary,
-      apiKey: keepKey
-    };
-    applyAndPersist(true, "AI Explain settings reset to defaults.");
-  });
 
   if (typeof window.speechSynthesis !== "undefined") {
     window.speechSynthesis.addEventListener("voiceschanged", populateVoices);
@@ -715,6 +678,9 @@
   // Load saved settings as soon as the popup opens.
   chrome.storage.local.get([STORAGE_KEY], (result) => {
     currentSettings = mergeWithDefaults(result[STORAGE_KEY]);
+    if (!currentSettings.aiSummary.apiKey && globalThis.VAANI_LOCAL_CONFIG && globalThis.VAANI_LOCAL_CONFIG.geminiApiKey) {
+      currentSettings.aiSummary.apiKey = globalThis.VAANI_LOCAL_CONFIG.geminiApiKey.trim();
+    }
     populateVoices();
     renderUI(currentSettings);
     updatePlaybackUI({ playbackState: "idle", totalSentences: 0 });

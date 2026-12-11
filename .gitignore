@@ -1,0 +1,2 @@
+# Local secrets (never commit your API key to GitHub)
+shared/local-config.js
