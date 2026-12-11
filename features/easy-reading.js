@@ -153,11 +153,21 @@
         border-color: var(--vaani-border) !important;
       }
       /* Clear dark-mode fade/gradient overlays inside search bars */
+      form div,
+      form div::before,
+      form div::after,
+      [role="search"] div,
+      [role="search"] div::before,
+      [role="search"] div::after,
+      .fade-wrapper,
+      .fade {
+        background-image: none !important;
+      }
       [role="search"] div:empty,
       form div:empty,
       [class*="search" i] [class*="fade" i],
       [class*="search" i] [class*="gradient" i] {
-        background: transparent !important;
+        background-color: transparent !important;
       }
       pre, code, kbd, samp {
         background-color: var(--vaani-surface) !important;
