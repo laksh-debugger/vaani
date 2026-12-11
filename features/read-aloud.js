@@ -44,6 +44,8 @@
   let gotWordBoundary = false;
   let missingHindiVoice = false;
   let statusNotice = "";
+  let activeAudioEl = null;
+  let activeAudioUrl = null;
 
   // Floating bar element references.
   let barEl = null;
@@ -776,19 +778,28 @@
 
     if (playbackState === "playing") {
       playbackState = "paused";
-      window.speechSynthesis.pause();
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+      } else {
+        window.speechSynthesis.pause();
+      }
       updateFloatingBar();
       return { ok: true, status: getStatus() };
     }
 
     if (playbackState === "paused") {
       playbackState = "playing";
-      window.speechSynthesis.resume();
-      // Safety net if Chrome's paused utterance did not resume.
-      if (!window.speechSynthesis.speaking) {
-        speakCurrentSentence();
-      } else {
+      if (activeAudioEl) {
+        activeAudioEl.play().catch(() => {});
         updateFloatingBar();
+      } else {
+        window.speechSynthesis.resume();
+        // Safety net if Chrome's paused utterance did not resume.
+        if (!window.speechSynthesis.speaking) {
+          speakCurrentSentence();
+        } else {
+          updateFloatingBar();
+        }
       }
       return { ok: true, status: getStatus() };
     }
@@ -831,6 +842,16 @@
       window.speechSynthesis.cancel();
     }
 
+    if (activeAudioEl) {
+      activeAudioEl.pause();
+      activeAudioEl.src = "";
+      activeAudioEl = null;
+    }
+    if (activeAudioUrl) {
+      URL.revokeObjectURL(activeAudioUrl);
+      activeAudioUrl = null;
+    }
+
     clearHighlights();
     removeFloatingBar();
     return { ok: true, status: getStatus() };
@@ -860,6 +881,11 @@
 
     ensureStyles();
     updateFloatingBar();
+
+    if (activeAudioEl) {
+      activeAudioEl.playbackRate = Math.min(2.0, Math.max(0.5, Number(currentSettings.rate) || 1.0));
+      return;
+    }
 
     // Restart the current sentence smoothly if speed or voice changed mid-playback.
     if (
@@ -1079,6 +1105,62 @@
     return { ok: true, status: getStatus() };
   }
 
+  // Wrap raw 16-bit PCM base64 audio from Gemini TTS in a WAV header and play it naturally.
+  function playAudioBase64(base64Pcm, sampleRate) {
+    stop();
+    if (!base64Pcm) {
+      return { ok: false, message: "No audio data received." };
+    }
+
+    const rate = Number(sampleRate) || 24000;
+    const binaryStr = atob(base64Pcm);
+    const pcmLength = binaryStr.length;
+    const buffer = new ArrayBuffer(44 + pcmLength);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i += 1) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + pcmLength, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);       // PCM chunk size
+    view.setUint16(20, 1, true);        // PCM format
+    view.setUint16(22, 1, true);        // Mono (1 channel)
+    view.setUint32(24, rate, true);     // Sample rate
+    view.setUint32(28, rate * 2, true); // Byte rate
+    view.setUint16(32, 2, true);        // Block align
+    view.setUint16(34, 16, true);       // Bits per sample
+    writeStr(36, "data");
+    view.setUint32(40, pcmLength, true);
+
+    const bytes = new Uint8Array(buffer, 44);
+    for (let i = 0; i < pcmLength; i += 1) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+
+    const wavBlob = new Blob([buffer], { type: "audio/wav" });
+    activeAudioUrl = URL.createObjectURL(wavBlob);
+    activeAudioEl = new Audio(activeAudioUrl);
+    activeAudioEl.playbackRate = Math.min(2.0, Math.max(0.5, Number(currentSettings.rate) || 1.0));
+
+    sentences = [{ text: "AI Explanation", charMap: null, range: null }];
+    currentIndex = 0;
+    playbackState = "playing";
+    statusNotice = "Playing natural Gemini AI voice";
+    ensureFloatingBar();
+
+    activeAudioEl.onended = () => stop();
+    activeAudioEl.onerror = () => stop();
+    activeAudioEl.play().catch(() => stop());
+
+    return { ok: true, status: getStatus() };
+  }
+
   globalScope.VaaniFeatures = globalScope.VaaniFeatures || {};
   globalScope.VaaniFeatures.readAloud = {
     apply,
@@ -1087,6 +1169,7 @@
     getStatus,
     getReadableText,
     speakText,
+    playAudioBase64,
     stop
   };
 })(globalThis);

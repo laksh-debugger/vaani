@@ -679,16 +679,72 @@
       }
 
       aiSummaryOutput.textContent = generatedText;
+      statusMessage.textContent = "Generating natural voice...";
 
-      // Immediately start speaking the AI explanation aloud for the user.
-      const speakRes = await sendTabMessageSafe(activeTab.id, {
-        type: "VAANI_SPEAK_CUSTOM_TEXT",
-        text: generatedText
-      });
-      if (speakRes && speakRes.status) {
-        updatePlaybackUI(speakRes.status);
+      // Try natural Gemini AI voice first (supports natural Hinglish, Hindi, and English accents).
+      let spokeNatural = false;
+      try {
+        const ttsEndpoint =
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent";
+        const ttsResponse = await fetch(ttsEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: generatedText }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: "Kore" }
+                }
+              }
+            }
+          })
+        });
+
+        if (ttsResponse.ok) {
+          const ttsData = await ttsResponse.json();
+          const inlineData =
+            ttsData &&
+            ttsData.candidates &&
+            ttsData.candidates[0] &&
+            ttsData.candidates[0].content &&
+            Array.isArray(ttsData.candidates[0].content.parts) &&
+            ttsData.candidates[0].content.parts[0] &&
+            ttsData.candidates[0].content.parts[0].inlineData;
+
+          if (inlineData && inlineData.data) {
+            const rateMatch = /rate=(\d+)/.exec(inlineData.mimeType || "");
+            const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+            const audioRes = await sendTabMessageSafe(activeTab.id, {
+              type: "VAANI_PLAY_AUDIO_DATA",
+              audioBase64: inlineData.data,
+              sampleRate
+            });
+            if (audioRes && audioRes.status) {
+              updatePlaybackUI(audioRes.status);
+            }
+            spokeNatural = true;
+            statusMessage.textContent = "Playing natural Gemini AI voice...";
+          }
+        }
+      } catch (_) {
+        // Fall back to browser speechSynthesis below if TTS endpoint is unavailable.
       }
-      statusMessage.textContent = "Explaining and reading aloud...";
+
+      if (!spokeNatural) {
+        const speakRes = await sendTabMessageSafe(activeTab.id, {
+          type: "VAANI_SPEAK_CUSTOM_TEXT",
+          text: generatedText
+        });
+        if (speakRes && speakRes.status) {
+          updatePlaybackUI(speakRes.status);
+        }
+        statusMessage.textContent = "Explaining and reading aloud...";
+      }
     } catch (err) {
       const msg = err && err.message ? err.message : "Could not generate explanation.";
       aiSummaryOutput.textContent = msg;

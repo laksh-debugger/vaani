@@ -60,6 +60,11 @@
 
     if (message.type === "VAANI_SPEAK_CUSTOM_TEXT" && features.readAloud) {
       sendResponse(features.readAloud.speakText(message.text));
+      return;
+    }
+
+    if (message.type === "VAANI_PLAY_AUDIO_DATA" && features.readAloud) {
+      sendResponse(features.readAloud.playAudioBase64(message.audioBase64, message.sampleRate));
     }
   });
 
