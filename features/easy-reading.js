@@ -128,9 +128,9 @@
         color: var(--vaani-text) !important;
       }
       main, article,
+      body > header,
       section:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
       aside:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
-      header:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
       footer:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
       nav:not(:empty):not([aria-hidden="true"]):not([role="presentation"]),
       div[role="main"]:not(:empty), div[class*="mw-"]:not(:empty),
@@ -152,8 +152,8 @@
       div[class*="article" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
       div[class*="story" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
       div[class*="post" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
-      header div,
-      header span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      body > header div,
+      body > header span${NOT_ICON}${NOT_MEDIA_PLAYER},
       strong, em, b, small {
         color: var(--vaani-text) !important;
       }
@@ -161,18 +161,26 @@
         color: var(--vaani-link) !important;
       }
 
-      /* Keep form inputs, buttons, and code blocks usable and high-contrast */
-      input${NOT_MEDIA_PLAYER},
-      textarea${NOT_MEDIA_PLAYER},
-      select${NOT_MEDIA_PLAYER},
-      button${NOT_MEDIA_PLAYER},
-      [role="button"]${NOT_MEDIA_PLAYER} {
+      /* Keep form inputs, buttons, and code blocks usable and high-contrast inside reading layouts */
+      form input${NOT_MEDIA_PLAYER},
+      form textarea${NOT_MEDIA_PLAYER},
+      form select${NOT_MEDIA_PLAYER},
+      form button${NOT_MEDIA_PLAYER},
+      main input${NOT_MEDIA_PLAYER},
+      main button${NOT_MEDIA_PLAYER},
+      article button${NOT_MEDIA_PLAYER},
+      nav button${NOT_MEDIA_PLAYER},
+      div[class*="mw-"] input${NOT_MEDIA_PLAYER},
+      div[class*="mw-"] button${NOT_MEDIA_PLAYER} {
         background-color: var(--vaani-surface) !important;
         color: var(--vaani-text) !important;
         border-color: var(--vaani-border) !important;
       }
-      button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
-      [role="button"]${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
+      form button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      main button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      article button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      nav button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      div[class*="mw-"] button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
         color: var(--vaani-text) !important;
       }
       /* Clear dark-mode fade/gradient overlays inside search bars */
