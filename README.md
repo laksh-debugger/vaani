@@ -2,11 +2,12 @@
 
 Vaani is a free, open-source Chrome extension built to make the web easier to read and use for people with disabilities in India.
 
-Vaani includes four independent accessibility features that work alone or together:
+Vaani includes five independent accessibility features that work alone or together:
 1. **Easy Reading Mode** (for dyslexia and visual reading comfort)
 2. **Reading Ruler** (a clear horizontal focus band that follows your mouse or keyboard)
 3. **Color Helper** (SVG Daltonization color correction + a demo simulation mode for color blindness)
 4. **Read Aloud** (built-in text-to-speech with live word & sentence highlighting in English and Hindi)
+5. **AI Explain** (summarizes and explains the page in **Hinglish**, **English**, or **Hindi** using your own Gemini API key, and can read the explanation aloud)
 
 ---
 
@@ -59,6 +60,9 @@ disable people/
   - **Auto language & voices:** Detects Devanagari characters (`\u0900-\u097F`) and automatically picks a Hindi (`hi-IN`) voice when available, or `en-IN` / `en-US` / `en-GB` for English. If no Hindi voice is installed, shows instructions to add one in Windows Settings.
   - **Word & sentence highlighting:** Uses the **CSS Custom Highlight API** (`CSS.highlights` with `Range` objects and `::highlight(vaani-word)` / `::highlight(vaani-sentence)`), so the webpage's HTML is never modified. If a voice does not emit `boundary` word events (common on some online voices), it automatically falls back to highlighting the whole sentence.
   - **Floating bar & shortcuts:** Shows an accessible floating control bar on the bottom-right of the page (`Prev`, `Play/Pause`, `Next`, `Stop`, `Close`) styled with Easy Reading theme variables when active. Supports `Alt + Shift + S` (start/pause) and `Esc` (stop).
+- **AI Explain (`popup.js` + `features/read-aloud.js`)**:
+  - Uses `features/read-aloud.js` to extract the main article text (or selected text), then calls the Gemini API (`gemini-2.5-flash`) directly from `popup.js` using your own free Gemini API key stored locally in `chrome.storage.local` (never hardcoded in code or pushed to GitHub).
+  - Returns a simplified summary or explanation in **Hinglish**, **English**, or **Hindi**, and lets you click **Read aloud** to hear it using Vaani's speech engine.
 
 ### Known limitations
 - **Color Helper:** Applying `filter` to `<body>` can cause `position: fixed` elements *inside* `<body>` to scroll with the page, and heavy/animated pages may use more GPU.
@@ -82,3 +86,9 @@ disable people/
 - [ ] **Highlight colors & shortcuts**: Switch highlight colors (**Yellow**, **Green**, **Blue**, **Orange**), press `Alt + Shift + S` to pause/resume, and press `Esc` to stop and clear all highlights.
 - [ ] **Combined with Easy Reading & Reading Ruler**: Turn **Easy Reading Mode**, **Reading Ruler**, and **Read Aloud** ON together on a news article—verify the floating bar adopts your Easy Reading theme colors and highlights remain clear.
 - [ ] **Turn everything off**: Click **Turn everything off** in the popup and confirm Easy Reading, Reading Ruler, Color Helper, and Read Aloud all stop immediately across open tabs.
+
+### AI Explain (`AI Explain` tab)
+- [ ] Get a free Gemini API key from `aistudio.google.com`, paste it in the **Gemini API Key** field, and confirm it persists when you close and reopen the popup.
+- [ ] Open `https://en.wikipedia.org/wiki/India` (or any long news article), pick **Hinglish**, **English**, or **Hindi**, and click **Summarize & Explain Page**.
+- [ ] Highlight a difficult paragraph and click **Explain Selected Text**.
+- [ ] Click **🔊 Read aloud** on the explanation box to hear Vaani read the simplified explanation out loud.

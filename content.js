@@ -50,6 +50,16 @@
 
     if (message.type === "VAANI_GET_READ_ALOUD_STATUS" && features.readAloud) {
       sendResponse({ ok: true, status: features.readAloud.getStatus() });
+      return;
+    }
+
+    if (message.type === "VAANI_GET_PAGE_TEXT" && features.readAloud) {
+      sendResponse(features.readAloud.getReadableText(message.mode));
+      return;
+    }
+
+    if (message.type === "VAANI_SPEAK_CUSTOM_TEXT" && features.readAloud) {
+      sendResponse(features.readAloud.speakText(message.text));
     }
   });
 

@@ -12,6 +12,7 @@
   const dotReadingRuler = document.getElementById("dot-reading-ruler");
   const dotColorHelper = document.getElementById("dot-color-helper");
   const dotReadAloud = document.getElementById("dot-read-aloud");
+  const dotAiSummary = document.getElementById("dot-ai-summary");
 
   // Easy Reading controls.
   const easyEnabledInput = document.getElementById("easy-reading-enabled");
@@ -62,6 +63,17 @@
   const readHindiNote = document.getElementById("read-aloud-hindi-note");
   const highlightColorRadios = document.querySelectorAll('input[name="highlight-color"]');
   const resetReadAloudBtn = document.getElementById("reset-read-aloud-btn");
+
+  // AI Explain controls.
+  const aiLanguageRadios = document.querySelectorAll('input[name="ai-language"]');
+  const aiModeRadios = document.querySelectorAll('input[name="ai-mode"]');
+  const aiExplainPageBtn = document.getElementById("ai-explain-page-btn");
+  const aiExplainSelectionBtn = document.getElementById("ai-explain-selection-btn");
+  const aiSpeakBtn = document.getElementById("ai-speak-btn");
+  const aiSummaryOutput = document.getElementById("ai-summary-output");
+  const aiApiKeyInput = document.getElementById("ai-api-key");
+  const aiToggleKeyBtn = document.getElementById("ai-toggle-key-btn");
+  const resetAiBtn = document.getElementById("reset-ai-btn");
 
   // Global footer controls.
   const turnAllOffBtn = document.getElementById("turn-all-off-btn");
@@ -186,6 +198,19 @@
     highlightColorRadios.forEach((radio) => {
       radio.checked = radio.value === readAloud.highlightColor;
     });
+
+    // AI Explain
+    const aiSummary = settings.aiSummary;
+    aiLanguageRadios.forEach((radio) => {
+      radio.checked = radio.value === aiSummary.language;
+    });
+    aiModeRadios.forEach((radio) => {
+      radio.checked = radio.value === aiSummary.mode;
+    });
+    if (document.activeElement !== aiApiKeyInput) {
+      aiApiKeyInput.value = aiSummary.apiKey || "";
+    }
+    dotAiSummary.classList.toggle("is-active", Boolean((aiSummary.apiKey || "").trim()));
   }
 
   // Read current UI controls into currentSettings.
@@ -223,6 +248,15 @@
         highlightColor:
           (document.querySelector('input[name="highlight-color"]:checked') || {}).value ||
           DEFAULT_SETTINGS.readAloud.highlightColor
+      },
+      aiSummary: {
+        language:
+          (document.querySelector('input[name="ai-language"]:checked') || {}).value ||
+          DEFAULT_SETTINGS.aiSummary.language,
+        mode:
+          (document.querySelector('input[name="ai-mode"]:checked') || {}).value ||
+          DEFAULT_SETTINGS.aiSummary.mode,
+        apiKey: aiApiKeyInput.value.trim()
       }
     };
   }
@@ -387,6 +421,9 @@
       },
       readAloud: {
         ...currentSettings.readAloud
+      },
+      aiSummary: {
+        ...currentSettings.aiSummary
       }
     };
     renderUI(currentSettings);
@@ -502,6 +539,173 @@
   resetReadAloudBtn.addEventListener("click", () => {
     currentSettings.readAloud = { ...DEFAULT_SETTINGS.readAloud };
     applyAndPersist(true, "Read Aloud settings reset to defaults.");
+  });
+
+  // AI Summarize & Explain (calls Gemini API directly from popup using user's local key).
+  let lastAiExplanation = "";
+
+  function buildGeminiPrompt(pageTitle, pageText, language, mode) {
+    const langInstruction =
+      language === "hindi"
+        ? "Write your entire answer in simple, everyday Hindi (Devanagari script: हिंदी)."
+        : language === "hinglish"
+          ? "Write your answer in friendly, simple Hinglish (everyday Hindi words written in English letters, like normal Indian conversation)."
+          : "Write your answer in very simple, clear everyday English.";
+
+    const styleInstruction =
+      mode === "summarize"
+        ? "Summarize the main points in 4 to 5 short bullet points."
+        : "Explain what this page says in easy, beginner-friendly language, with 1 short overview sentence and 3 to 4 simple bullet points. Avoid heavy jargon.";
+
+    return [
+      "You are Vaani, a helpful accessibility assistant.",
+      langInstruction,
+      styleInstruction,
+      "Keep sentences short so they sound natural when read aloud.",
+      pageTitle ? `Page title: ${pageTitle}` : "",
+      "Content:",
+      pageText
+    ].filter(Boolean).join("\n\n");
+  }
+
+  async function runAiExplain(sourceMode) {
+    readUI();
+    const apiKey = currentSettings.aiSummary.apiKey;
+    if (!apiKey) {
+      statusMessage.textContent = "Please paste your free Gemini API key below first.";
+      aiApiKeyInput.focus();
+      return;
+    }
+
+    aiExplainPageBtn.disabled = true;
+    aiExplainSelectionBtn.disabled = true;
+    aiSpeakBtn.disabled = true;
+    aiSummaryOutput.textContent = "Reading page and generating easy explanation...";
+    statusMessage.textContent = "Contacting Gemini...";
+
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab || typeof activeTab.id !== "number") {
+        throw new Error("No active webpage found.");
+      }
+
+      const pageData = await chrome.tabs.sendMessage(activeTab.id, {
+        type: "VAANI_GET_PAGE_TEXT",
+        mode: sourceMode
+      });
+
+      if (!pageData || !pageData.ok) {
+        throw new Error((pageData && pageData.message) || "Could not read text from this page.");
+      }
+
+      const prompt = buildGeminiPrompt(
+        pageData.title,
+        pageData.text,
+        currentSettings.aiSummary.language,
+        currentSettings.aiSummary.mode
+      );
+
+      const endpoint =
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        if (response.status === 429) {
+          throw new Error("Rate limit reached. Please wait a few seconds and try again.");
+        }
+        const apiMsg = data && data.error && data.error.message;
+        throw new Error(apiMsg || `Gemini API error (${response.status}).`);
+      }
+
+      const generatedText =
+        data &&
+        data.candidates &&
+        data.candidates[0] &&
+        data.candidates[0].content &&
+        Array.isArray(data.candidates[0].content.parts)
+          ? data.candidates[0].content.parts.map((p) => p.text || "").join("").trim()
+          : "";
+
+      if (!generatedText) {
+        throw new Error("Gemini returned an empty response. Try again.");
+      }
+
+      lastAiExplanation = generatedText;
+      aiSummaryOutput.textContent = generatedText;
+      aiSpeakBtn.disabled = false;
+      statusMessage.textContent = "Explanation ready! Click 'Read aloud' to listen.";
+    } catch (err) {
+      const msg = err && err.message ? err.message : "Could not generate explanation.";
+      aiSummaryOutput.textContent = msg;
+      statusMessage.textContent = msg;
+    } finally {
+      aiExplainPageBtn.disabled = false;
+      aiExplainSelectionBtn.disabled = false;
+    }
+  }
+
+  aiExplainPageBtn.addEventListener("click", () => runAiExplain("page"));
+  aiExplainSelectionBtn.addEventListener("click", () => runAiExplain("selection"));
+
+  aiSpeakBtn.addEventListener("click", async () => {
+    if (!lastAiExplanation) {
+      return;
+    }
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab || typeof activeTab.id !== "number") {
+        return;
+      }
+      const res = await chrome.tabs.sendMessage(activeTab.id, {
+        type: "VAANI_SPEAK_CUSTOM_TEXT",
+        text: lastAiExplanation
+      });
+      if (res && res.status) {
+        updatePlaybackUI(res.status);
+      }
+      statusMessage.textContent = "Reading AI explanation aloud...";
+    } catch (_) {
+      statusMessage.textContent = "Refresh this webpage once to read aloud.";
+    }
+  });
+
+  aiLanguageRadios.forEach((radio) => {
+    radio.addEventListener("change", () => handleControlChange(true, ""));
+  });
+  aiModeRadios.forEach((radio) => {
+    radio.addEventListener("change", () => handleControlChange(true, ""));
+  });
+  aiApiKeyInput.addEventListener("input", () => {
+    readUI();
+    renderUI(currentSettings);
+    saveSettings(false);
+  });
+  aiApiKeyInput.addEventListener("change", () => {
+    readUI();
+    renderUI(currentSettings);
+    saveSettings(true);
+    statusMessage.textContent = "Gemini API key saved locally.";
+  });
+  aiToggleKeyBtn.addEventListener("click", () => {
+    const isPassword = aiApiKeyInput.type === "password";
+    aiApiKeyInput.type = isPassword ? "text" : "password";
+    aiToggleKeyBtn.textContent = isPassword ? "Hide" : "Show";
+  });
+  resetAiBtn.addEventListener("click", () => {
+    const keepKey = currentSettings.aiSummary.apiKey;
+    currentSettings.aiSummary = {
+      ...DEFAULT_SETTINGS.aiSummary,
+      apiKey: keepKey
+    };
+    applyAndPersist(true, "AI Explain settings reset to defaults.");
   });
 
   if (typeof window.speechSynthesis !== "undefined") {

@@ -674,6 +674,9 @@
       if (token !== speakToken || playbackState !== "playing") {
         return;
       }
+      if (!sentence.range || !sentence.charMap || sentence.charMap.length === 0) {
+        return;
+      }
       if (event.name && event.name !== "word") {
         return;
       }
@@ -699,7 +702,7 @@
         return;
       }
 
-      if (!gotWordBoundary && supportsHighlightApi && !missingHindiVoice) {
+      if (!gotWordBoundary && sentence.range && supportsHighlightApi && !missingHindiVoice) {
         statusNotice = "Sentence highlight (this voice does not send word timings).";
       }
 
@@ -914,12 +917,75 @@
   window.addEventListener("pagehide", () => stop());
   window.addEventListener("beforeunload", () => stop());
 
+  // Extract clean readable text for AI Summarize & Explain without modifying the page.
+  function getReadableText(mode) {
+    let extracted = [];
+    if (mode === "selection") {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) {
+        return { ok: false, message: "Select some text on the page first, or click 'Summarize & Explain Page'." };
+      }
+      const selRange = sel.getRangeAt(0);
+      const container =
+        selRange.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+          ? selRange.commonAncestorContainer
+          : selRange.commonAncestorContainer.parentElement;
+      extracted = extractSentences(container || document.body, selRange);
+    } else {
+      const mainRoot = findMainContentRoot();
+      extracted = extractSentences(mainRoot, null);
+    }
+
+    const joined = extracted.map((item) => item.text).join(" ").trim();
+    if (!joined) {
+      return { ok: false, message: "No readable text found on this page." };
+    }
+
+    return {
+      ok: true,
+      title: document.title || "",
+      text: joined.slice(0, 12000)
+    };
+  }
+
+  // Speak custom text (such as an AI summary) sentence-by-sentence using the user's voice & speed.
+  function speakText(customText) {
+    if (typeof window.speechSynthesis === "undefined") {
+      return { ok: false, message: "Speech synthesis is not supported in this browser." };
+    }
+
+    const clean = (customText || "").replace(/\s+/g, " ").trim();
+    if (!clean) {
+      return { ok: false, message: "Nothing to read aloud yet." };
+    }
+
+    const spans = splitIntoSentenceSpans(clean);
+    const items = [];
+    for (const span of spans) {
+      const part = clean.slice(span.start, span.end).trim();
+      if (part) {
+        items.push({ text: part, charMap: null, range: null });
+      }
+    }
+
+    if (items.length === 0) {
+      return { ok: false, message: "Nothing to read aloud yet." };
+    }
+
+    sentences = items;
+    currentIndex = 0;
+    speakCurrentSentence();
+    return { ok: true, status: getStatus() };
+  }
+
   globalScope.VaaniFeatures = globalScope.VaaniFeatures || {};
   globalScope.VaaniFeatures.readAloud = {
     apply,
     remove,
     handleAction,
     getStatus,
+    getReadableText,
+    speakText,
     stop
   };
 })(globalThis);

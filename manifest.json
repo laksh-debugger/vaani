@@ -1,10 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Vaani Accessibility",
-  "version": "0.3.0",
-  "description": "Free accessibility extension for India: Easy Reading Mode, Reading Ruler, Color Helper, and Read Aloud.",
+  "version": "0.4.0",
+  "description": "Free accessibility extension for India: Easy Reading Mode, Reading Ruler, Color Helper, Read Aloud, and AI Explain.",
   "permissions": [
     "storage"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
   ],
   "action": {
     "default_popup": "popup.html",

@@ -31,6 +31,11 @@
       rate: 1.0,            // Speech speed: 0.5 to 2.0
       voiceURI: "auto",     // "auto" or specific SpeechSynthesisVoice.voiceURI
       highlightColor: "yellow" // yellow | green | blue | orange
+    },
+    aiSummary: {
+      language: "hinglish", // english | hindi | hinglish
+      mode: "explain",      // summarize | explain
+      apiKey: ""            // User's own Gemini API key, stored locally only
     }
   };
 
@@ -125,6 +130,9 @@
     const savedReadAloud = safeSaved.readAloud && typeof safeSaved.readAloud === "object"
       ? safeSaved.readAloud
       : {};
+    const savedAiSummary = safeSaved.aiSummary && typeof safeSaved.aiSummary === "object"
+      ? safeSaved.aiSummary
+      : {};
 
     return {
       easyReading: {
@@ -142,6 +150,10 @@
       readAloud: {
         ...DEFAULT_SETTINGS.readAloud,
         ...savedReadAloud
+      },
+      aiSummary: {
+        ...DEFAULT_SETTINGS.aiSummary,
+        ...savedAiSummary
       }
     };
   }
