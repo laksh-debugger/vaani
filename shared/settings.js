@@ -26,6 +26,11 @@
       type: "off",          // off | protanopia | deuteranopia | tritanopia
       intensity: 80,        // %: 0 to 100
       simulate: false       // Demo mode: shows simulated color blindness instead of correction
+    },
+    readAloud: {
+      rate: 1.0,            // Speech speed: 0.5 to 2.0
+      voiceURI: "auto",     // "auto" or specific SpeechSynthesisVoice.voiceURI
+      highlightColor: "yellow" // yellow | green | blue | orange
     }
   };
 
@@ -81,6 +86,30 @@
     green: "rgba(144, 238, 165, 0.22)"
   };
 
+  // Word and sentence highlight colors for Read Aloud (CSS Custom Highlight API).
+  const HIGHLIGHT_COLORS = {
+    yellow: {
+      word: "rgba(255, 224, 51, 0.85)",
+      sentence: "rgba(255, 235, 120, 0.30)",
+      text: "#111827"
+    },
+    green: {
+      word: "rgba(110, 231, 135, 0.85)",
+      sentence: "rgba(167, 243, 180, 0.30)",
+      text: "#111827"
+    },
+    blue: {
+      word: "rgba(125, 200, 255, 0.85)",
+      sentence: "rgba(186, 230, 253, 0.32)",
+      text: "#111827"
+    },
+    orange: {
+      word: "rgba(255, 178, 92, 0.85)",
+      sentence: "rgba(254, 215, 170, 0.34)",
+      text: "#111827"
+    }
+  };
+
   // Safely merge saved settings with defaults so missing fields never crash the extension.
   function mergeWithDefaults(saved) {
     const safeSaved = saved && typeof saved === "object" ? saved : {};
@@ -92,6 +121,9 @@
       : {};
     const savedColor = safeSaved.colorHelper && typeof safeSaved.colorHelper === "object"
       ? safeSaved.colorHelper
+      : {};
+    const savedReadAloud = safeSaved.readAloud && typeof safeSaved.readAloud === "object"
+      ? safeSaved.readAloud
       : {};
 
     return {
@@ -106,6 +138,10 @@
       colorHelper: {
         ...DEFAULT_SETTINGS.colorHelper,
         ...savedColor
+      },
+      readAloud: {
+        ...DEFAULT_SETTINGS.readAloud,
+        ...savedReadAloud
       }
     };
   }
@@ -116,6 +152,7 @@
     DEFAULT_SETTINGS,
     READING_THEMES,
     RULER_TINTS,
+    HIGHLIGHT_COLORS,
     mergeWithDefaults
   };
 })(globalThis);

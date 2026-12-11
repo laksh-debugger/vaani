@@ -1,5 +1,5 @@
 // Main content script coordinator for Vaani.
-// Loads saved settings on page load and routes updates to each feature module.
+// Loads saved settings on page load and routes updates and actions to each feature module.
 
 (function initVaaniContentScript() {
   const { STORAGE_KEY, mergeWithDefaults } = globalThis.VaaniConfig;
@@ -18,6 +18,9 @@
     if (features.colorHelper) {
       features.colorHelper.apply(settings.colorHelper);
     }
+    if (features.readAloud) {
+      features.readAloud.apply(settings.readAloud);
+    }
   }
 
   // 1. Apply saved settings automatically when a new page opens.
@@ -25,10 +28,28 @@
     applyAllFeatures(result[STORAGE_KEY]);
   });
 
-  // 2. Listen for instant live updates sent by the popup while dragging sliders.
-  chrome.runtime.onMessage.addListener((message) => {
-    if (message && message.type === "VAANI_UPDATE_SETTINGS") {
+  // 2. Listen for live setting updates and Read Aloud playback commands from the popup.
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!message) {
+      return;
+    }
+
+    if (message.type === "VAANI_UPDATE_SETTINGS") {
       applyAllFeatures(message.settings);
+      if (message.stopReadAloud && features.readAloud) {
+        features.readAloud.stop();
+      }
+      return;
+    }
+
+    if (message.type === "VAANI_READ_ALOUD_ACTION" && features.readAloud) {
+      const result = features.readAloud.handleAction(message.action);
+      sendResponse(result);
+      return;
+    }
+
+    if (message.type === "VAANI_GET_READ_ALOUD_STATUS" && features.readAloud) {
+      sendResponse({ ok: true, status: features.readAloud.getStatus() });
     }
   });
 

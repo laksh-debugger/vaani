@@ -11,6 +11,7 @@
   const dotEasyReading = document.getElementById("dot-easy-reading");
   const dotReadingRuler = document.getElementById("dot-reading-ruler");
   const dotColorHelper = document.getElementById("dot-color-helper");
+  const dotReadAloud = document.getElementById("dot-read-aloud");
 
   // Easy Reading controls.
   const easyEnabledInput = document.getElementById("easy-reading-enabled");
@@ -47,6 +48,20 @@
   const colorSimulateStateText = document.getElementById("color-simulate-state-text");
   const colorModeHint = document.getElementById("color-mode-hint");
   const resetColorBtn = document.getElementById("reset-color-btn");
+
+  // Read Aloud controls.
+  const readSelectionBtn = document.getElementById("read-selection-btn");
+  const readPageBtn = document.getElementById("read-page-btn");
+  const readPrevBtn = document.getElementById("read-prev-btn");
+  const readPlayPauseBtn = document.getElementById("read-play-pause-btn");
+  const readNextBtn = document.getElementById("read-next-btn");
+  const readStopBtn = document.getElementById("read-stop-btn");
+  const readRateInput = document.getElementById("read-rate");
+  const readRateValue = document.getElementById("read-rate-value");
+  const readVoiceSelect = document.getElementById("read-voice");
+  const readHindiNote = document.getElementById("read-aloud-hindi-note");
+  const highlightColorRadios = document.querySelectorAll('input[name="highlight-color"]');
+  const resetReadAloudBtn = document.getElementById("reset-read-aloud-btn");
 
   // Global footer controls.
   const turnAllOffBtn = document.getElementById("turn-all-off-btn");
@@ -162,6 +177,15 @@
       colorModeHint.textContent =
         "CORRECTION ACTIVE (Daltonization): shifting hard-to-tell colors apart.";
     }
+
+    // Read Aloud
+    const readAloud = settings.readAloud;
+    readRateInput.value = String(readAloud.rate);
+    readRateValue.textContent = `${Number(readAloud.rate).toFixed(1)}x`;
+    readVoiceSelect.value = readAloud.voiceURI || "auto";
+    highlightColorRadios.forEach((radio) => {
+      radio.checked = radio.value === readAloud.highlightColor;
+    });
   }
 
   // Read current UI controls into currentSettings.
@@ -192,12 +216,19 @@
         type: selectedColorType ? selectedColorType.value : DEFAULT_SETTINGS.colorHelper.type,
         intensity: Number(colorIntensityInput.value),
         simulate: colorSimulateInput.checked
+      },
+      readAloud: {
+        rate: Number(readRateInput.value),
+        voiceURI: readVoiceSelect.value || DEFAULT_SETTINGS.readAloud.voiceURI,
+        highlightColor:
+          (document.querySelector('input[name="highlight-color"]:checked') || {}).value ||
+          DEFAULT_SETTINGS.readAloud.highlightColor
       }
     };
   }
 
   // Send settings directly to all open tabs so changes (including Turn everything off) apply everywhere at once.
-  async function notifyActiveTab(settings) {
+  async function notifyActiveTab(settings, extra) {
     try {
       const tabs = await chrome.tabs.query({});
       await Promise.all(
@@ -206,7 +237,8 @@
             try {
               await chrome.tabs.sendMessage(tab.id, {
                 type: "VAANI_UPDATE_SETTINGS",
-                settings
+                settings,
+                ...(extra || {})
               });
             } catch (_) {
               // Ignore pages where content scripts cannot run (like chrome://extensions).
@@ -337,7 +369,7 @@
     applyAndPersist(true, "Color Helper settings reset to defaults.");
   });
 
-  // Global "Turn everything off" button disables all three features while keeping saved preferences.
+  // Global "Turn everything off" button disables all features while keeping saved preferences.
   turnAllOffBtn.addEventListener("click", () => {
     currentSettings = {
       easyReading: {
@@ -352,15 +384,151 @@
         ...currentSettings.colorHelper,
         type: "off",
         simulate: false
+      },
+      readAloud: {
+        ...currentSettings.readAloud
       }
     };
-    applyAndPersist(true, "All Vaani features turned off.");
+    renderUI(currentSettings);
+    notifyActiveTab(currentSettings, { stopReadAloud: true });
+    saveSettings(true);
+    updatePlaybackUI({ playbackState: "idle", totalSentences: 0 });
+    statusMessage.textContent = "All Vaani features turned off.";
   });
+
+  // Populate the Read Aloud voice dropdown with English and Hindi voices first.
+  function populateVoices() {
+    if (typeof window.speechSynthesis === "undefined") {
+      return;
+    }
+
+    const voices = window.speechSynthesis.getVoices() || [];
+    const priorityRank = (voice) => {
+      const lang = (voice.lang || "").toLowerCase();
+      if (lang === "en-in") return 0;
+      if (lang === "hi-in") return 1;
+      if (lang.startsWith("en")) return 2;
+      if (lang.startsWith("hi")) return 3;
+      return 4;
+    };
+
+    const sorted = [...voices].sort((a, b) => {
+      const diff = priorityRank(a) - priorityRank(b);
+      return diff !== 0 ? diff : a.name.localeCompare(b.name);
+    });
+
+    const hasHindi = voices.some((v) => (v.lang || "").toLowerCase().startsWith("hi"));
+    if (voices.length > 0 && !hasHindi) {
+      readHindiNote.hidden = false;
+      readHindiNote.textContent =
+        "No Hindi voice found on this PC. To add one on Windows: Settings → Time & language → Speech → Add voices → Hindi (India), then restart Chrome.";
+    } else {
+      readHindiNote.hidden = true;
+      readHindiNote.textContent = "";
+    }
+
+    const savedVoice = currentSettings.readAloud.voiceURI || "auto";
+    readVoiceSelect.innerHTML = '<option value="auto">Auto (Hindi / English)</option>';
+
+    for (const voice of sorted) {
+      const option = document.createElement("option");
+      option.value = voice.voiceURI;
+      option.textContent = `${voice.name} (${voice.lang})`;
+      readVoiceSelect.appendChild(option);
+    }
+
+    readVoiceSelect.value = savedVoice;
+    if (readVoiceSelect.value !== savedVoice) {
+      readVoiceSelect.value = "auto";
+    }
+  }
+
+  function updatePlaybackUI(status) {
+    const safe = status || { playbackState: "idle", totalSentences: 0 };
+    const isPlaying = safe.playbackState === "playing";
+    const isPaused = safe.playbackState === "paused";
+    const isActive = isPlaying || isPaused;
+
+    dotReadAloud.classList.toggle("is-active", isActive);
+    readPlayPauseBtn.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+    readPlayPauseBtn.setAttribute("aria-label", isPlaying ? "Pause reading" : "Play or resume reading");
+    readPrevBtn.disabled = !isActive || safe.currentIndex <= 0;
+    readNextBtn.disabled = !isActive || safe.currentIndex >= safe.totalSentences - 1;
+    readStopBtn.disabled = !isActive;
+  }
+
+  async function sendReadAloudAction(action) {
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab || typeof activeTab.id !== "number") {
+        return;
+      }
+
+      const response = await chrome.tabs.sendMessage(activeTab.id, {
+        type: "VAANI_READ_ALOUD_ACTION",
+        action
+      });
+
+      if (response && response.status) {
+        updatePlaybackUI(response.status);
+      }
+      if (response && !response.ok && response.message) {
+        statusMessage.textContent = response.message;
+      } else if (response && response.status && response.status.notice) {
+        statusMessage.textContent = response.status.notice;
+      } else if (action === "stop") {
+        statusMessage.textContent = "Read Aloud stopped.";
+      }
+    } catch (_) {
+      statusMessage.textContent = "Refresh this webpage once (or open a regular webpage) to use Read Aloud.";
+    }
+  }
+
+  // Read Aloud listeners
+  readSelectionBtn.addEventListener("click", () => sendReadAloudAction("readSelection"));
+  readPageBtn.addEventListener("click", () => sendReadAloudAction("readPage"));
+  readPrevBtn.addEventListener("click", () => sendReadAloudAction("prev"));
+  readPlayPauseBtn.addEventListener("click", () => sendReadAloudAction("togglePlayPause"));
+  readNextBtn.addEventListener("click", () => sendReadAloudAction("next"));
+  readStopBtn.addEventListener("click", () => sendReadAloudAction("stop"));
+
+  readRateInput.addEventListener("input", () => handleControlChange(false));
+  readRateInput.addEventListener("change", () => handleControlChange(true));
+  readVoiceSelect.addEventListener("change", () => handleControlChange(true, "Read Aloud voice updated."));
+  highlightColorRadios.forEach((radio) => {
+    radio.addEventListener("change", () => handleControlChange(true, ""));
+  });
+
+  resetReadAloudBtn.addEventListener("click", () => {
+    currentSettings.readAloud = { ...DEFAULT_SETTINGS.readAloud };
+    applyAndPersist(true, "Read Aloud settings reset to defaults.");
+  });
+
+  if (typeof window.speechSynthesis !== "undefined") {
+    window.speechSynthesis.addEventListener("voiceschanged", populateVoices);
+  }
 
   // Load saved settings as soon as the popup opens.
   chrome.storage.local.get([STORAGE_KEY], (result) => {
     currentSettings = mergeWithDefaults(result[STORAGE_KEY]);
+    populateVoices();
     renderUI(currentSettings);
+    updatePlaybackUI({ playbackState: "idle", totalSentences: 0 });
+
+    // Sync active playback status if the current tab is already reading.
+    chrome.tabs.query({ active: true, currentWindow: true }, async ([activeTab]) => {
+      if (!activeTab || typeof activeTab.id !== "number") {
+        return;
+      }
+      try {
+        const res = await chrome.tabs.sendMessage(activeTab.id, { type: "VAANI_GET_READ_ALOUD_STATUS" });
+        if (res && res.status) {
+          updatePlaybackUI(res.status);
+        }
+      } catch (_) {
+        // Ignore pages without content scripts.
+      }
+    });
   });
 
   // Flush any pending debounced save if the popup closes right after moving a slider.

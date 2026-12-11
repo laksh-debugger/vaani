@@ -52,6 +52,18 @@
           <span>Color Helper</span>
           <span id="dot-color-helper" class="tab-dot" aria-hidden="true"></span>
         </button>
+        <button
+          type="button"
+          id="tab-read-aloud"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-read-aloud"
+          tabindex="-1"
+        >
+          <span>Read Aloud</span>
+          <span id="dot-read-aloud" class="tab-dot" aria-hidden="true"></span>
+        </button>
       </div>
     </header>
 
@@ -407,6 +419,111 @@
 
       <button type="button" id="reset-color-btn" class="reset-btn">
         Reset Color Helper to defaults
+      </button>
+    </section>
+
+    <!-- TAB 4: READ ALOUD -->
+    <section
+      id="panel-read-aloud"
+      class="controls tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-read-aloud"
+      hidden
+    >
+      <!-- Start reading buttons -->
+      <div class="read-start-grid">
+        <button type="button" id="read-selection-btn" class="primary-btn">
+          Read selected text
+        </button>
+        <button type="button" id="read-page-btn" class="primary-btn">
+          Read this page
+        </button>
+      </div>
+
+      <!-- Playback controls -->
+      <div class="read-playback-grid" role="group" aria-label="Playback controls">
+        <button type="button" id="read-prev-btn" class="playback-btn" aria-label="Previous sentence">
+          ⏮ Prev
+        </button>
+        <button type="button" id="read-play-pause-btn" class="playback-btn" aria-label="Play or pause reading">
+          ▶ Play
+        </button>
+        <button type="button" id="read-next-btn" class="playback-btn" aria-label="Next sentence">
+          Next ⏭
+        </button>
+        <button type="button" id="read-stop-btn" class="playback-btn" aria-label="Stop reading">
+          ⏹ Stop
+        </button>
+      </div>
+
+      <!-- Speed slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="read-rate" class="control-label">Speed</label>
+          <output id="read-rate-value" for="read-rate" class="control-value">1.0x</output>
+        </div>
+        <input
+          type="range"
+          id="read-rate"
+          class="slider"
+          min="0.5"
+          max="2.0"
+          step="0.1"
+          value="1.0"
+        >
+      </div>
+
+      <!-- Voice dropdown -->
+      <div class="control-group">
+        <label for="read-voice" class="control-label">Voice (English &amp; Hindi first)</label>
+        <select id="read-voice" class="voice-select">
+          <option value="auto">Auto (Hindi / English)</option>
+        </select>
+        <p id="read-aloud-hindi-note" class="helper-note" hidden></p>
+      </div>
+
+      <!-- Highlight color selector -->
+      <fieldset class="control-fieldset">
+        <legend class="control-label">Highlight color</legend>
+        <div class="highlight-grid">
+          <label class="theme-card">
+            <input type="radio" name="highlight-color" value="yellow" class="visually-hidden">
+            <span class="theme-pill hl-yellow">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Yellow</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="highlight-color" value="green" class="visually-hidden">
+            <span class="theme-pill hl-green">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Green</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="highlight-color" value="blue" class="visually-hidden">
+            <span class="theme-pill hl-blue">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Blue</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="highlight-color" value="orange" class="visually-hidden">
+            <span class="theme-pill hl-orange">
+              <span class="tint-swatch" aria-hidden="true"></span>
+              <span class="theme-name">Orange</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="helper-note">
+        <strong>Shortcuts:</strong> <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to start/pause reading,
+        <kbd>Esc</kbd> to stop.
+      </p>
+
+      <button type="button" id="reset-read-aloud-btn" class="reset-btn">
+        Reset Read Aloud to defaults
       </button>
     </section>
 
