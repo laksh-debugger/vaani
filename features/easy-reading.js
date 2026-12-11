@@ -140,7 +140,18 @@
         color: var(--vaani-text) !important;
       }
       p, li, dt, dd, h1, h2, h3, h4, h5, h6, label, legend, caption,
-      span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      main span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      article span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      p span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      li span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      td span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      th span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      blockquote span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[role="main"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="mw-"] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="article" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="story" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      div[class*="post" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
       strong, em, b, small {
         color: var(--vaani-text) !important;
       }
