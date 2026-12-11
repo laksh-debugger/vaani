@@ -40,6 +40,11 @@
     ':not(.dashicons):not(.bi):not([class^="bi-"]):not([class*=" bi-"])' +
     ':not([aria-hidden="true"])';
 
+  // Selector fragment that skips media/audio/video players so their native controls stay readable.
+  const NOT_MEDIA_PLAYER =
+    ':not([class*="player" i]):not([class*="player" i] *)' +
+    ':not([class*="video" i]):not([class*="video" i] *)';
+
   // Build the static CSS text once. All dynamic values come from var(--vaani-*).
   function buildCssText() {
     const lexendLatinUrl = chrome.runtime.getURL("fonts/lexend-latin.woff2");
@@ -120,22 +125,26 @@
         color: var(--vaani-text) !important;
       }
       main, article, section, aside, header, footer, nav,
-      div:not([role="img"]):not([class*="player" i]):not([class*="video" i]),
+      div:not([role="img"])${NOT_MEDIA_PLAYER},
       table, thead, tbody, tr, th, td, blockquote, figure, figcaption, dl, ul, ol {
         background-color: var(--vaani-bg) !important;
         color: var(--vaani-text) !important;
       }
       p, li, dt, dd, h1, h2, h3, h4, h5, h6, label, legend, caption,
-      span${NOT_ICON},
+      span${NOT_ICON}${NOT_MEDIA_PLAYER},
       strong, em, b, small {
         color: var(--vaani-text) !important;
       }
-      a, a *:not(svg):not(svg *):not([class*="icon" i]) {
+      a${NOT_MEDIA_PLAYER}, a${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
         color: var(--vaani-link) !important;
       }
 
       /* Keep form inputs, buttons, and code blocks usable and high-contrast */
-      input, textarea, select, button, [role="button"] {
+      input${NOT_MEDIA_PLAYER},
+      textarea${NOT_MEDIA_PLAYER},
+      select${NOT_MEDIA_PLAYER},
+      button${NOT_MEDIA_PLAYER},
+      [role="button"]${NOT_MEDIA_PLAYER} {
         background-color: var(--vaani-surface) !important;
         color: var(--vaani-text) !important;
         border-color: var(--vaani-border) !important;
