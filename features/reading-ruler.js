@@ -125,6 +125,8 @@
     }
 
     event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
     if (bandCenterY === null) {
       bandCenterY = Math.round(window.innerHeight * 0.35);
     }
@@ -144,7 +146,7 @@
       return;
     }
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("resize", handleResize, { passive: true });
     listenersAttached = true;
   }
@@ -154,7 +156,7 @@
       return;
     }
     window.removeEventListener("mousemove", handleMouseMove);
-    window.removeEventListener("keydown", handleKeyDown);
+    window.removeEventListener("keydown", handleKeyDown, { capture: true });
     window.removeEventListener("resize", handleResize);
     listenersAttached = false;
   }
