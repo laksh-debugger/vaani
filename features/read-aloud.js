@@ -925,34 +925,127 @@
   window.addEventListener("pagehide", () => stop());
   window.addEventListener("beforeunload", () => stop());
 
-  // Extract clean readable text for AI Summarize & Explain without modifying the page.
+  // Extract clean readable text for AI Explain.
+  // For "page", captures the ENTIRE visible page (all sections + interactive buttons/links/forms)
+  // so a blind user hears everything on the screen and what actions they can take.
   function getReadableText(mode) {
-    let extracted = [];
     if (mode === "selection") {
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || !sel.toString().trim()) {
-        return { ok: false, message: "Select some text on the page first, or click 'Summarize & Explain Page'." };
+        return { ok: false, message: "Select some text on the page first, or click 'Explain & Read Page'." };
       }
       const selRange = sel.getRangeAt(0);
       const container =
         selRange.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
           ? selRange.commonAncestorContainer
           : selRange.commonAncestorContainer.parentElement;
-      extracted = extractSentences(container || document.body, selRange);
-    } else {
-      const mainRoot = findMainContentRoot();
-      extracted = extractSentences(mainRoot, null);
+      const extracted = extractSentences(container || document.body, selRange);
+      const joined = extracted.map((item) => item.text).join(" ").trim();
+      if (!joined) {
+        return { ok: false, message: "No readable text found in selection." };
+      }
+      return {
+        ok: true,
+        title: document.title || "",
+        text: joined.slice(0, 24000)
+      };
     }
 
-    const joined = extracted.map((item) => item.text).join(" ").trim();
-    if (!joined) {
+    const body = document.body || document.documentElement;
+    if (!body) {
       return { ok: false, message: "No readable text found on this page." };
     }
+
+    const fullPageSkipTags = new Set([
+      "SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG", "CANVAS", "IFRAME",
+      "OBJECT", "EMBED", "VAANI-RULER", "VAANI-READ-BAR"
+    ]);
+
+    const isVisibleForFullScan = (el) => {
+      let curr = el;
+      while (curr && curr.nodeType === Node.ELEMENT_NODE) {
+        if (fullPageSkipTags.has(curr.tagName)) return false;
+        if (curr.hasAttribute("hidden") || curr.getAttribute("aria-hidden") === "true") return false;
+        const style = window.getComputedStyle(curr);
+        if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+          return false;
+        }
+        curr = curr.parentElement;
+      }
+      return true;
+    };
+
+    // 1. Collect all visible text across the entire page (header, nav, main, sections, footer).
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (!node.parentElement || !isVisibleForFullScan(node.parentElement)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    const textParts = [];
+    let currentNode;
+    while ((currentNode = walker.nextNode())) {
+      const cleaned = currentNode.nodeValue.replace(/\s+/g, " ").trim();
+      if (cleaned) {
+        textParts.push(cleaned);
+      }
+    }
+
+    // 2. Collect interactive controls (buttons, links, and form inputs) so the user knows what they can do.
+    const actions = [];
+    const seenActions = new Set();
+    const interactiveEls = body.querySelectorAll(
+      "a[href], button, [role='button'], input:not([type='hidden']), textarea, select"
+    );
+
+    for (const el of interactiveEls) {
+      if (!isVisibleForFullScan(el)) continue;
+
+      const tag = el.tagName;
+      let desc = "";
+
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        const type = (el.getAttribute("type") || tag).toLowerCase();
+        const label =
+          el.getAttribute("aria-label") ||
+          el.getAttribute("placeholder") ||
+          el.getAttribute("name") ||
+          type;
+        desc = `Input field (${type}): ${label.trim()}`;
+      } else {
+        const label = (el.innerText || el.getAttribute("aria-label") || el.getAttribute("title") || "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!label) continue;
+        desc = tag === "A" ? `Link: ${label}` : `Button: ${label}`;
+      }
+
+      if (desc && !seenActions.has(desc)) {
+        seenActions.add(desc);
+        actions.push(desc);
+        if (actions.length >= 45) break;
+      }
+    }
+
+    const pageText = textParts.join(" ").trim();
+    if (!pageText && actions.length === 0) {
+      return { ok: false, message: "No readable text found on this page." };
+    }
+
+    const combined =
+      pageText.slice(0, 20000) +
+      (actions.length > 0 ? `\n\n[INTERACTIVE CONTROLS ON THIS PAGE]\n${actions.join("\n")}` : "");
 
     return {
       ok: true,
       title: document.title || "",
-      text: joined.slice(0, 12000)
+      text: combined.slice(0, 24000)
     };
   }
 

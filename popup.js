@@ -554,7 +554,7 @@
     applyAndPersist(true, "Read Aloud settings reset to defaults.");
   });
 
-  // AI Explain & Read Aloud (1-click: summarizes the screen in simple language and speaks it).
+  // AI Explain & Read Aloud (1-click: thorough page briefing + interactive actions for blind users).
   function buildGeminiPrompt(pageTitle, pageText, language) {
     const langInstruction =
       language === "hindi"
@@ -564,11 +564,15 @@
           : "Write your answer in very simple, clear everyday English.";
 
     return [
-      "You are Vaani, a helpful accessibility voice assistant for a blind user.",
+      "You are Vaani, a thorough accessibility assistant helping a blind user understand the entire webpage.",
       langInstruction,
-      "Explain what is on this screen in 3 to 5 short, clear sentences so it sounds natural when read aloud. Avoid symbols, markdown asterisks, or heavy jargon.",
+      "Give a complete, clear walkthrough of the page so nothing important is missed:",
+      "1. Start with what this page is and its main purpose.",
+      "2. Go through every section on the page thoroughly—include key details, dates, numbers, rules, headings, and content from top to bottom.",
+      "3. End with a clear 'What you can do on this page' section listing the important buttons, links, menus, and input fields available to the user.",
+      "Write in plain, natural sentences without markdown symbols (no asterisks, no hashtags, no bullet symbols) so it sounds smooth when read aloud.",
       pageTitle ? `Page title: ${pageTitle}` : "",
-      "Screen content:",
+      "Full page content and controls:",
       pageText
     ].filter(Boolean).join("\n\n");
   }
