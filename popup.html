@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaani Accessibility</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <!-- Header with extension name and master Easy Reading toggle -->
+    <header class="popup-header">
+      <div class="brand">
+        <h1 class="brand-title">Vaani</h1>
+        <p class="brand-subtitle">Accessibility for everyone</p>
+      </div>
+
+      <label class="toggle-row" for="easy-reading-enabled">
+        <span class="toggle-label">Easy Reading Mode</span>
+        <span class="switch-wrapper">
+          <input
+            type="checkbox"
+            id="easy-reading-enabled"
+            class="switch-input"
+            role="switch"
+            aria-checked="false"
+          >
+          <span class="switch-track" aria-hidden="true">
+            <span class="switch-thumb"></span>
+          </span>
+          <span id="toggle-state-text" class="toggle-state" aria-hidden="true">OFF</span>
+        </span>
+      </label>
+    </header>
+
+    <!-- Easy Reading Mode controls -->
+    <section class="controls" aria-labelledby="easy-reading-heading">
+      <h2 id="easy-reading-heading" class="visually-hidden">Easy Reading Controls</h2>
+
+      <!-- Font selector -->
+      <fieldset class="control-fieldset">
+        <legend class="control-label">Font</legend>
+        <div class="option-grid font-grid">
+          <label class="option-card">
+            <input type="radio" name="font" value="lexend" class="visually-hidden">
+            <span class="option-pill font-preview-lexend">Lexend</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="font" value="verdana" class="visually-hidden">
+            <span class="option-pill font-preview-verdana">Verdana</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="font" value="arial" class="visually-hidden">
+            <span class="option-pill font-preview-arial">Arial</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Text size slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="font-size" class="control-label">Text size</label>
+          <output id="font-size-value" for="font-size" class="control-value">115%</output>
+        </div>
+        <input
+          type="range"
+          id="font-size"
+          class="slider"
+          min="100"
+          max="200"
+          step="5"
+          value="115"
+        >
+      </div>
+
+      <!-- Letter spacing slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="letter-spacing" class="control-label">Letter spacing</label>
+          <output id="letter-spacing-value" for="letter-spacing" class="control-value">0.05 em</output>
+        </div>
+        <input
+          type="range"
+          id="letter-spacing"
+          class="slider"
+          min="0"
+          max="0.20"
+          step="0.01"
+          value="0.05"
+        >
+      </div>
+
+      <!-- Word spacing slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="word-spacing" class="control-label">Word spacing</label>
+          <output id="word-spacing-value" for="word-spacing" class="control-value">0.16 em</output>
+        </div>
+        <input
+          type="range"
+          id="word-spacing"
+          class="slider"
+          min="0"
+          max="0.50"
+          step="0.02"
+          value="0.16"
+        >
+      </div>
+
+      <!-- Line height slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="line-height" class="control-label">Line height</label>
+          <output id="line-height-value" for="line-height" class="control-value">1.6</output>
+        </div>
+        <input
+          type="range"
+          id="line-height"
+          class="slider"
+          min="1.2"
+          max="2.4"
+          step="0.1"
+          value="1.6"
+        >
+      </div>
+
+      <!-- Maximum line width slider -->
+      <div class="control-group">
+        <div class="control-header">
+          <label for="max-line-width" class="control-label">Maximum line width</label>
+          <output id="max-line-width-value" for="max-line-width" class="control-value">70 ch</output>
+        </div>
+        <input
+          type="range"
+          id="max-line-width"
+          class="slider"
+          min="40"
+          max="100"
+          step="2"
+          value="70"
+        >
+      </div>
+
+      <!-- Background theme selector -->
+      <fieldset class="control-fieldset">
+        <legend class="control-label">Background</legend>
+        <div class="theme-grid">
+          <label class="theme-card">
+            <input type="radio" name="theme" value="cream" class="visually-hidden">
+            <span class="theme-pill theme-cream">
+              <span class="theme-swatch" aria-hidden="true">Aa</span>
+              <span class="theme-name">Cream</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="pale-yellow" class="visually-hidden">
+            <span class="theme-pill theme-pale-yellow">
+              <span class="theme-swatch" aria-hidden="true">Aa</span>
+              <span class="theme-name">Pale yellow</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="pale-blue" class="visually-hidden">
+            <span class="theme-pill theme-pale-blue">
+              <span class="theme-swatch" aria-hidden="true">Aa</span>
+              <span class="theme-name">Pale blue</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="white" class="visually-hidden">
+            <span class="theme-pill theme-white">
+              <span class="theme-swatch" aria-hidden="true">Aa</span>
+              <span class="theme-name">White</span>
+            </span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="dark" class="visually-hidden">
+            <span class="theme-pill theme-dark">
+              <span class="theme-swatch" aria-hidden="true">Aa</span>
+              <span class="theme-name">Dark</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- Footer actions and screen-reader status updates -->
+    <footer class="popup-footer">
+      <button type="button" id="reset-btn" class="reset-btn">Reset to defaults</button>
+      <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+    </footer>
+  </main>
+
+  <script src="shared/settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
