@@ -258,7 +258,10 @@
       const typographyOnlyHosts = new Set([
         "web.whatsapp.com",
         "chatgpt.com",
-        "chat.openai.com"
+        "chat.openai.com",
+        "mail.google.com",
+        "github.com",
+        "gist.github.com"
       ]);
       const includeColors = !typographyOnlyHosts.has(window.location.hostname);
       const styleEl = document.createElement("style");
