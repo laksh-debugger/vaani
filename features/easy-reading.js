@@ -255,7 +255,12 @@
 
     // Inject the single <style> element once if it does not already exist.
     if (!document.getElementById(STYLE_ELEMENT_ID)) {
-      const includeColors = window.location.hostname !== "web.whatsapp.com";
+      const typographyOnlyHosts = new Set([
+        "web.whatsapp.com",
+        "chatgpt.com",
+        "chat.openai.com"
+      ]);
+      const includeColors = !typographyOnlyHosts.has(window.location.hostname);
       const styleEl = document.createElement("style");
       styleEl.id = STYLE_ELEMENT_ID;
       styleEl.textContent = buildCssText(includeColors);
