@@ -196,18 +196,26 @@
     };
   }
 
-  // Send settings directly to the active tab so slider changes appear immediately.
+  // Send settings directly to all open tabs so changes (including Turn everything off) apply everywhere at once.
   async function notifyActiveTab(settings) {
     try {
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (activeTab && typeof activeTab.id === "number") {
-        await chrome.tabs.sendMessage(activeTab.id, {
-          type: "VAANI_UPDATE_SETTINGS",
-          settings
-        });
-      }
+      const tabs = await chrome.tabs.query({});
+      await Promise.all(
+        tabs.map(async (tab) => {
+          if (tab && typeof tab.id === "number") {
+            try {
+              await chrome.tabs.sendMessage(tab.id, {
+                type: "VAANI_UPDATE_SETTINGS",
+                settings
+              });
+            } catch (_) {
+              // Ignore pages where content scripts cannot run (like chrome://extensions).
+            }
+          }
+        })
+      );
     } catch (_) {
-      // Ignore pages where content scripts cannot run (like chrome://extensions).
+      // Ignore tab query errors.
     }
   }
 

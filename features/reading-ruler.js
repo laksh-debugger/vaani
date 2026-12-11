@@ -252,17 +252,11 @@
       rafId = null;
     }
 
-    const existingOverlay = document.getElementById(OVERLAY_ID);
-    if (existingOverlay) {
-      existingOverlay.remove();
-    }
+    document.querySelectorAll(`#${OVERLAY_ID}`).forEach((el) => el.remove());
     overlayEl = null;
     trackEl = null;
 
-    const existingStyle = document.getElementById(STYLE_ID);
-    if (existingStyle) {
-      existingStyle.remove();
-    }
+    document.querySelectorAll(`#${STYLE_ID}`).forEach((el) => el.remove());
   }
 
   globalScope.VaaniFeatures = globalScope.VaaniFeatures || {};

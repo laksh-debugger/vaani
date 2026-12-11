@@ -282,10 +282,7 @@
 
   // Remove the injected <style> tag and all custom CSS variables to restore the original page.
   function remove() {
-    const existing = document.getElementById(STYLE_ELEMENT_ID);
-    if (existing) {
-      existing.remove();
-    }
+    document.querySelectorAll(`#${STYLE_ELEMENT_ID}`).forEach((el) => el.remove());
 
     const root = document.documentElement;
     if (root) {

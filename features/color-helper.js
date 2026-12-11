@@ -186,15 +186,8 @@
 
   // Remove the SVG filter and CSS rule completely.
   function remove() {
-    const existingStyle = document.getElementById(STYLE_ID);
-    if (existingStyle) {
-      existingStyle.remove();
-    }
-
-    const existingSvg = document.getElementById(SVG_ID);
-    if (existingSvg) {
-      existingSvg.remove();
-    }
+    document.querySelectorAll(`#${STYLE_ID}`).forEach((el) => el.remove());
+    document.querySelectorAll(`#${SVG_ID}`).forEach((el) => el.remove());
   }
 
   globalScope.VaaniFeatures = globalScope.VaaniFeatures || {};
