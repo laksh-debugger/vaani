@@ -152,6 +152,8 @@
       div[class*="article" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
       div[class*="story" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
       div[class*="post" i] span${NOT_ICON}${NOT_MEDIA_PLAYER},
+      header div,
+      header span${NOT_ICON}${NOT_MEDIA_PLAYER},
       strong, em, b, small {
         color: var(--vaani-text) !important;
       }
@@ -168,6 +170,10 @@
         background-color: var(--vaani-surface) !important;
         color: var(--vaani-text) !important;
         border-color: var(--vaani-border) !important;
+      }
+      button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]),
+      [role="button"]${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
+        color: var(--vaani-text) !important;
       }
       /* Clear dark-mode fade/gradient overlays inside search bars */
       form div,
