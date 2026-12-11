@@ -43,7 +43,10 @@
   // Selector fragment that skips media/audio/video players so their native controls stay readable.
   const NOT_MEDIA_PLAYER =
     ':not([class*="player" i]):not([class*="player" i] *)' +
-    ':not([class*="video" i]):not([class*="video" i] *)';
+    ':not([class*="video" i]):not([class*="video" i] *)' +
+    ':not([class*="audio" i]):not([class*="audio" i] *)' +
+    ':not([class*="mw-tmh"]):not([class*="mw-tmh"] *)' +
+    ':not([class*="vjs-"]):not([class*="vjs-"] *)';
 
   // Build the static CSS text once. All dynamic values come from var(--vaani-*).
   function buildCssText() {
@@ -83,12 +86,12 @@
       p, li, dt, dd, blockquote, figcaption, td, th, label {
         font-size: calc(16px * var(--vaani-size-scale)) !important;
       }
-      p span${NOT_ICON}, p a,
-      li span${NOT_ICON}, li a,
-      blockquote span${NOT_ICON}, blockquote a,
-      td span${NOT_ICON}, td a,
-      th span${NOT_ICON}, th a,
-      dd span${NOT_ICON}, dd a {
+      p span${NOT_ICON}${NOT_MEDIA_PLAYER}, p a${NOT_MEDIA_PLAYER},
+      li span${NOT_ICON}${NOT_MEDIA_PLAYER}, li a${NOT_MEDIA_PLAYER},
+      blockquote span${NOT_ICON}${NOT_MEDIA_PLAYER}, blockquote a${NOT_MEDIA_PLAYER},
+      td span${NOT_ICON}${NOT_MEDIA_PLAYER}, td a${NOT_MEDIA_PLAYER},
+      th span${NOT_ICON}${NOT_MEDIA_PLAYER}, th a${NOT_MEDIA_PLAYER},
+      dd span${NOT_ICON}${NOT_MEDIA_PLAYER}, dd a${NOT_MEDIA_PLAYER} {
         font-size: inherit !important;
       }
       h1 { font-size: calc(32px * var(--vaani-size-scale)) !important; }
