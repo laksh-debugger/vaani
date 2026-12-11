@@ -117,7 +117,10 @@
       div[class*="mw-"] button${NOT_MEDIA_PLAYER} *:not(svg):not(svg *):not([class*="icon" i]) {
         color: var(--vaani-text) !important;
       }
-      /* Clear dark-mode fade/gradient overlays inside search bars */
+      /* Clear dark-mode fade/gradient overlays inside search bars and expandable summaries */
+      form div {
+        color: var(--vaani-text) !important;
+      }
       form div,
       form div::before,
       form div::after,
@@ -125,13 +128,19 @@
       [role="search"] div::before,
       [role="search"] div::after,
       .fade-wrapper,
-      .fade {
+      .fade,
+      [class*="fade" i],
+      [class*="fade" i]::before,
+      [class*="fade" i]::after,
+      [class*="gradient" i],
+      [class*="gradient" i]::before,
+      [class*="gradient" i]::after {
         background-image: none !important;
       }
       [role="search"] div:empty,
       form div:empty,
-      [class*="search" i] [class*="fade" i],
-      [class*="search" i] [class*="gradient" i] {
+      [class*="fade" i],
+      [class*="gradient" i] {
         background-color: transparent !important;
       }
       pre, code, kbd, samp {
