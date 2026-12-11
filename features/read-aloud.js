@@ -608,15 +608,23 @@
       return { voice: localHi || hindiVoices[0], missingHindi: false };
     }
 
-    // English preference: en-IN first, then en-US / en-GB, then any English voice.
-    const enIn = voices.find((v) => v.lang.toLowerCase() === "en-in");
+    // English preference: Natural/Google en-IN first, then any en-IN, then Google en-US/en-GB, then any English voice.
+    const enVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+    const isNatural = (v) => /natural|google/i.test(v.name || "");
+
+    const naturalEnIn = enVoices.find((v) => v.lang.toLowerCase() === "en-in" && isNatural(v));
+    if (naturalEnIn) return { voice: naturalEnIn, missingHindi: false };
+
+    const enIn = enVoices.find((v) => v.lang.toLowerCase() === "en-in");
     if (enIn) return { voice: enIn, missingHindi: false };
 
-    const enCommon = voices.find((v) => /^en-(us|gb)$/i.test(v.lang));
+    const naturalEn = enVoices.find((v) => /^en-(us|gb)$/i.test(v.lang) && isNatural(v));
+    if (naturalEn) return { voice: naturalEn, missingHindi: false };
+
+    const enCommon = enVoices.find((v) => /^en-(us|gb)$/i.test(v.lang));
     if (enCommon) return { voice: enCommon, missingHindi: false };
 
-    const anyEn = voices.find((v) => v.lang.toLowerCase().startsWith("en"));
-    return { voice: anyEn || voices[0], missingHindi: false };
+    return { voice: enVoices[0] || voices[0], missingHindi: false };
   }
 
   // Find word end index if utterance boundary event omits charLength.
